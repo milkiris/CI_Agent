@@ -1,0 +1,58 @@
+name: Environment Validation
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  environment-check:
+    name: Check Python Dependencies
+
+    runs-on: ubuntu-latest
+
+    timeout-minutes: 30
+
+    steps:
+      # 1. Checkout repository
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      # 2. Setup Python
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      # 3. Display Python version
+      - name: Check Python version
+        run: |
+          python --version
+          python -m pip --version
+
+      # 4. Install dependencies
+      - name: Install project dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+
+      # 5. Validate dependency compatibility
+      - name: Check dependency conflicts
+        run: |
+          python -m pip check
+
+      # 6. Display installed packages
+      - name: Display installed dependencies
+        run: |
+          python -m pip list
