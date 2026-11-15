@@ -1,32 +1,5 @@
-# Environment
 .env
-
-# Python
 __pycache__/
-*.py[cod]
 .pytest_cache/
-
-# Virtual environments
-venv/
-.venv/
-env/
-
-# macOS
-.DS_Store
-
-# IDE
-.idea/
-.vscode/
-
-# Model/cache files
-*.safetensors
-*.bin
-
-# Milvus persistent data
-/infra/milvus/volumes/
-
-environment-agent-backup.yml
-requirements-agent-backup.txt
-requirements-dev.txt
-
-0readme0.md
+*.pyc
+artifacts/
