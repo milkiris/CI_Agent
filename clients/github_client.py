@@ -1,4 +1,5 @@
-
+# clients/github_client.py
+# 核心工具
 import asyncio
 import random
 from urllib.parse import quote, urlparse
@@ -62,13 +63,25 @@ class GitHubClient:
     ):
         await self.http.aclose()
 
-    async def _request(self, path: str, params=None, expected_status: int | None = None):
+    async def _request(self, 
+                       path: str, 
+                       params=None, 
+                       expected_status: int | None = None,
+                       allow_redirect: bool = False,):
+        
         start = time.perf_counter()
         for attempt in range(self.max_retries + 1):
             try:
                 response = await self.http.get(
-                    path, params=params
+                    path, 
+                    params=params,
+                    follow_redirects=False,
                 )
+                
+                if allow_redirect and response.status_code == 302:
+                    return response
+                
+                response.raise_for_status()
                 
                 # 网络异常
                 if response.status_code == 401:
@@ -276,7 +289,7 @@ class GitHubClient:
             f"/actions/jobs/{job_id}/logs"
         )
 
-        response = await self._request(path)
+        response = await self._request(path, allow_redirect=True)
 
         if response.status_code != 302: 
             # 302 临时重定向

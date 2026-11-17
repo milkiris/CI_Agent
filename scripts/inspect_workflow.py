@@ -1,4 +1,4 @@
-
+# scripts/inspect_workflow.py
 import argparse
 import asyncio
 import os

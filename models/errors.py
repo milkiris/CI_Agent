@@ -1,3 +1,5 @@
+# models/errors.py
+
 class GitHubError(Exception):
     """Base exception for all GitHub API errors."""
 
