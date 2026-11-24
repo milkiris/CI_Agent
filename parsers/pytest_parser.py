@@ -102,9 +102,9 @@ class PytestLogParser:
         """Extract individual pytest failure blocks."""
 
         blocks = []
-        current_kind = None
-        current_title = None
-        buffer = []
+        current_kind = None   # 当前位于 FAILURES 还是 ERRORS
+        current_title = None    # 当前正在收集哪个测试的详情  
+        buffer = []             # 当前失败块的日志行
 
         def flush():
             if current_title is not None:
@@ -188,6 +188,8 @@ class PytestLogParser:
             if key not in seen:
                 frames.append(frame)
                 seen.add(key)
+                # 真实 traceback 里，同一个文件、行号和函数可能因递归调用而重复出现。当前实现会去掉重复项，因此输出并不能完整保留调用链。
+                # 对于 Day 4 的文件关联可能足够，但如果要做精确 traceback 分析，就值得保留原始顺序和重复调用。
 
         return frames
 

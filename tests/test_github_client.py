@@ -4,7 +4,7 @@ import pytest
 import respx
 
 from clients.github_client import GitHubClient
-from models.errors import GitHubAuthError, GitHubNotFoundError
+from errors.github import GitHubAuthError, GitHubNotFoundError
 from models.github import WorkflowRun
 
 @pytest.mark.asyncio

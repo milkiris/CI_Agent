@@ -15,7 +15,7 @@ from models.github import (
     ChangedFile,
     CommitDiff,
 )
-from models.errors import (
+from errors.github import (
     GitHubAuthError,
     GitHubPermissionError,
     GitHubNotFoundError,
@@ -81,7 +81,7 @@ class GitHubClient:
                 if allow_redirect and response.status_code == 302:
                     return response
                 
-                response.raise_for_status()
+                # response.raise_for_status()
                 
                 # 网络异常
                 if response.status_code == 401:
