@@ -2,6 +2,8 @@
 # 把 CI Agent 已经收集、解析好的证据，整理成一段简洁、有重点的文字，交给 LLM 阅读。
 # 因为 LLM 不需要每次都阅读完整的 GitHub Logs、Git Diff 和所有 EvidenceRecord，所以需要 ContextBuilder 帮它筛选和组织信息。
 
+import json
+
 from models.evidence import InvestigationContext
 from models.evidence_record import EvidenceRecord
 from agents.diagnosis_state import DiagnosisState
@@ -230,3 +232,18 @@ class ContextBuilder:
             )
 
         return "\n\n".join(lines)
+
+    def build(self, *, system_prompt: str, history: list[dict], current_user_message: str) -> list[dict]:
+        return [
+            {"role": "system", "content": system_prompt},
+            *history,
+            {"role": "user", "content": current_user_message},
+        ]
+
+    def truncate_tool_result(self, observation: dict) -> str:
+        if "records" in observation:
+            return self.build_tool_observation([
+                EvidenceRecord.model_validate(record)
+                for record in observation["records"]
+            ])
+        return json.dumps(observation, ensure_ascii=False)[:self.max_observation_chars]

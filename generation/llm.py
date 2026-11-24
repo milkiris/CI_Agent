@@ -1,11 +1,12 @@
 # generation/llm.py
 from openai import AsyncOpenAI
 import asyncio
+import os
 import json
 from openai import APITimeoutError, RateLimitError, APIStatusError, BadRequestError
 from errors.provider import ProviderTimeoutError, ProviderUnavailableError
 
-from core.config import settings, LLM_MAX_ATTEMPTS, LLM_RETRY_BASE_DELAY
+from core.config import LLM_MAX_ATTEMPTS, LLM_RETRY_BASE_DELAY
 
 from observability.tracing import get_tracer
 from opentelemetry.trace import Status, StatusCode
@@ -22,7 +23,7 @@ If the answer cannot be found in the context, say that you do not know.
 class LLMService:
     def __init__(self):
         self.client = AsyncOpenAI(
-            api_key=settings.DEEPSEEK_API_KEY,
+            api_key=os.environ.get("DEEPSEEK_API_KEY"),
             base_url="https://api.deepseek.com"
         )
         self.model = "deepseek-v4-flash"

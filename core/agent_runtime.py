@@ -1,6 +1,7 @@
 import asyncio
 import json
 import time
+from pydantic import ValidationError
 
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
@@ -499,6 +500,19 @@ class AgentRuntime:
                         # ------------------------------------
                         # 3.3 Duplicate detection
                         # ------------------------------------
+
+                        try:
+                            arguments = tool.args_schema.model_validate(arguments).model_dump(mode="json")
+                        except ValidationError:
+                            observation = {"error_type": "validation_error", "message": "Invalid tool arguments"}
+                            state.steps.append(AgentStep(
+                                step_id=len(state.steps) + 1, tool_name=tool_name,
+                                arguments=arguments, observation=observation,
+                                error="validation_error", latency_ms=0.0,
+                            ))
+                            state.messages.append({"role": "tool", "tool_call_id": tool_call.id,
+                                                   "content": json.dumps(observation)})
+                            continue
 
                         signature = self._tool_call_signature(
                             tool_name,

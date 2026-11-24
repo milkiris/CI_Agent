@@ -1,6 +1,10 @@
 
 # tests/test_diagnosis_agent.py
 
+import json
+from agents.context_builder import ContextBuilder
+from core.agent_runtime import AgentRuntime
+from memory.conversation_store import ConversationStore
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
@@ -27,13 +31,23 @@ class MockDecisionSource:
         self.call_count = 0
         self.received_messages = []
 
-    async def next_decision(self, messages, tool_names):
+    async def chat_with_tools(self, messages, tools):
         self.call_count += 1
         self.received_messages.append(
             [message.copy() for message in messages]
         )
 
-        return self.decisions.pop(0)
+        decision = self.decisions.pop(0)
+        if decision.action != "tool":
+            return SimpleNamespace(tool_calls=None, content=decision.model_dump_json())
+        payload = {"role": "assistant", "content": None, "tool_calls": [{
+            "id": str(self.call_count), "type": "function", "function": {
+                "name": decision.tool_name, "arguments": json.dumps(decision.arguments)}}]}
+        return SimpleNamespace(
+            tool_calls=[SimpleNamespace(id=str(self.call_count), function=SimpleNamespace(
+                name=decision.tool_name, arguments=json.dumps(decision.arguments)))],
+            model_dump=lambda **kwargs: payload,
+        )
 
 
 # ==========================================
@@ -59,18 +73,6 @@ def investigation():
         )
     )
 
-
-class NeverStopPolicy:
-    """
-    Let DiagnosisAgent handle its own max_steps.
-    Do not stop tests prematurely.
-    """
-
-    def check(self, state, elapsed_seconds, max_seconds):
-        return SimpleNamespace(
-            should_stop=False,
-            reason=None,
-        )
 
 
 def make_agent(
@@ -106,7 +108,10 @@ def make_agent(
     )
 
     # Mock only ContextBuilder's formatting behavior.
-    builder = Mock()
+    builder = ContextBuilder()
+    builder.register_initial_evidence = Mock()
+    builder.build_initial_context = Mock()
+    builder.build_tool_observation = Mock(wraps=builder.build_tool_observation)
 
     def register_initial(investigation, actual_store, state):
         if initial_evidence:
@@ -121,19 +126,12 @@ def make_agent(
         "CI failure investigation context"
     )
 
-    builder.build_tool_observation.return_value = (
-        f"Evidence ID: {evidence.evidence_id}\n"
-        f"Content: {evidence.content}"
-    )
-
     llm = MockDecisionSource(decisions)
 
     agent = DiagnosisAgent(
-        decision_source=llm,
-        registry=registry,
+        runtime=AgentRuntime(llm, registry, ConversationStore(), builder),
         store=store,
         context_builder=builder,
-        stop_policy=NeverStopPolicy(),
     )
 
     return agent, llm, collector, builder, store
@@ -162,11 +160,11 @@ async def test_direct_diagnosis_without_tools(
         initial_evidence=True,
     )
 
-    draft = await agent.diagnose(investigation)
+    draft = await agent.diagnose(investigation, conversation_id="test")
 
     assert draft.status == "proposed"
     assert draft.tool_calls == 0
-    assert draft.steps == 1
+    assert draft.steps == 0
     assert draft.evidence_ids == [evidence.evidence_id]
 
     assert llm.call_count == 1
@@ -207,11 +205,11 @@ async def test_agent_calls_tool_and_observes_result(
         initial_evidence=False,
     )
 
-    draft = await agent.diagnose(investigation)
+    draft = await agent.diagnose(investigation, conversation_id="test")
 
     assert draft.status == "abstained"
     assert draft.tool_calls == 1
-    assert draft.steps == 2
+    assert draft.steps == 1
 
     collector.collect_job_logs.assert_awaited_once_with(
         job_id=456
@@ -224,7 +222,7 @@ async def test_agent_calls_tool_and_observes_result(
     second_messages = llm.received_messages[1]
 
     assert any(
-        evidence.evidence_id in message["content"]
+        evidence.evidence_id in (message.get("content") or "")
         for message in second_messages
     )
 
@@ -263,11 +261,11 @@ async def test_duplicate_tool_call_blocked(
         initial_evidence=False,
     )
 
-    draft = await agent.diagnose(investigation)
+    draft = await agent.diagnose(investigation, conversation_id="test")
 
     assert draft.status == "abstained"
     assert draft.tool_calls == 1
-    assert draft.steps == 3
+    assert draft.steps == 2
 
     # Provider handler must execute only once.
     collector.collect_job_logs.assert_awaited_once_with(
@@ -280,7 +278,7 @@ async def test_duplicate_tool_call_blocked(
     third_messages = llm.received_messages[2]
 
     assert any(
-        "blocked" in message["content"].lower()
+        "already been attempted" in (message.get("content") or "").lower()
         for message in third_messages
     )
 
@@ -308,12 +306,12 @@ async def test_fake_evidence_id_rejected(
         initial_evidence=True,
     )
 
-    draft = await agent.diagnose(investigation)
+    draft = await agent.diagnose(investigation, conversation_id="test")
 
     assert draft.status == "abstained"
     assert draft.tool_calls == 0
     assert draft.evidence_ids == []
-    assert draft.steps == 1
+    assert draft.steps == 0
 
     assert draft.stop_reason in {
         "unsupported_diagnosis",
@@ -345,17 +343,17 @@ async def test_invalid_arguments_do_not_consume_budget(
         initial_evidence=False,
     )
 
-    draft = await agent.diagnose(investigation)
+    draft = await agent.diagnose(investigation, conversation_id="test")
 
     assert draft.status == "abstained"
-    assert draft.steps == 2
+    assert draft.steps == 1
     assert draft.tool_calls == 0
 
     collector.collect_job_logs.assert_not_awaited()
 
     # The Agent should receive an error and continue.
     assert any(
-        "validation_error" in message["content"]
+        "validation_error" in (message.get("content") or "")
         for message in llm.received_messages[1]
     )
 
@@ -380,10 +378,8 @@ async def test_max_steps_stops_agent(
         initial_evidence=False,
     )
 
-    draft = await agent.diagnose(
-        investigation,
-        max_steps=3,
-    )
+    agent.runtime.max_iteration = 3
+    draft = await agent.diagnose(investigation, conversation_id="test")
 
     assert draft.status == "abstained"
     assert draft.steps == 3
@@ -423,11 +419,8 @@ async def test_tool_budget_blocks_second_call(
         initial_evidence=False,
     )
 
-    draft = await agent.diagnose(
-        investigation,
-        max_steps=5,
-        max_tool_calls=1,
-    )
+    agent.runtime.max_tool_calls = 1
+    draft = await agent.diagnose(investigation, conversation_id="test")
 
     assert draft.status == "abstained"
     assert draft.tool_calls == 1
@@ -439,12 +432,8 @@ async def test_tool_budget_blocks_second_call(
     # No second request to Collector.
     assert collector.collect_job_logs.await_count == 1
 
-    # The second request was blocked.
-    assert any(
-        "blocked" in message["content"].lower()
-        for message in llm.received_messages[2]
-    )
-
+    assert draft.stop_reason == "max_tool_calls_exceeded"
+    assert llm.call_count == 2
 
 
 @pytest.mark.asyncio
@@ -479,15 +468,15 @@ async def test_tool_timeout_allows_recovery(
     collector.collect_job_logs.side_effect = slow_collect
 
     # Short timeout for test only.
-    tool = agent.registry.get("get_job_logs")
+    tool = agent.runtime.tool_registry.get("get_job_logs")
     assert tool is not None
     tool.timeout_seconds = 0.01
 
-    draft = await agent.diagnose(investigation)
+    draft = await agent.diagnose(investigation, conversation_id="test")
 
     assert draft.status == "abstained"
     assert draft.tool_calls == 1
-    assert draft.steps == 2
+    assert draft.steps == 1
 
     assert any(
         "timeout" in item
@@ -498,3 +487,48 @@ async def test_tool_timeout_allows_recovery(
         job_id=456
     )
 
+
+@pytest.mark.asyncio
+async def test_collected_evidence_can_support_final(investigation, evidence):
+    agent, llm, collector, builder, store = make_agent([
+        AgentDecision(action="tool", tool_name="get_job_logs", arguments={"job_id": 456}),
+        AgentDecision(action="final", root_cause="Regression", evidence_ids=[evidence.evidence_id]),
+    ], evidence, initial_evidence=False)
+    draft = await agent.diagnose(investigation, conversation_id="collected")
+    assert draft.status == "proposed"
+    assert draft.evidence_ids == [evidence.evidence_id]
+    history = await agent.runtime.conversation_store.get_messages("collected")
+    assert [message["role"] for message in history] == ["user", "assistant"]
+    assert "CI Failure Investigation Agent" in llm.received_messages[0][0]["content"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("answer,reason", [
+    ("not JSON", "invalid_final_output"),
+    ('{"action":"final","evidence_ids":["x"]}', "missing_root_cause"),
+    ('{"action":"final","root_cause":"Regression"}', "missing_evidence"),
+])
+async def test_invalid_final_response(investigation, evidence, answer, reason):
+    agent, llm, *_ = make_agent([], evidence)
+    llm.chat_with_tools = AsyncMock(return_value=SimpleNamespace(content=answer, tool_calls=None))
+    draft = await agent.diagnose(investigation, conversation_id="invalid")
+    assert draft.status == "abstained"
+    assert draft.stop_reason == reason
+
+@pytest.mark.asyncio
+async def test_runtime_recovers_partially_saved_evidence(investigation, evidence):
+    agent, llm, collector, builder, store = make_agent([
+        AgentDecision(action="tool", tool_name="get_job_logs", arguments={"job_id": 456}),
+        AgentDecision(action="final", root_cause="Regression", evidence_ids=[evidence.evidence_id]),
+    ], evidence, initial_evidence=False)
+
+    async def partial_failure(job_id):
+        store.add(evidence)
+        raise RuntimeError("Failure after evidence save")
+
+    collector.collect_job_logs.side_effect = partial_failure
+    draft = await agent.diagnose(investigation, conversation_id="partial")
+    assert draft.status == "proposed"
+    assert draft.evidence_ids == [evidence.evidence_id]
+    assert draft.missing_evidence == ["get_job_logs: execution_error"]
+    assert draft.tool_calls == 1

@@ -1,12 +1,12 @@
 
 # agents/diagnosis_agent.py
 
-import json
 
 from pydantic import BaseModel, Field, ValidationError
 from typing import Literal
 
 from core.agent_runtime import AgentRuntime
+from agents.prompts import DIAGNOSIS_SYSTEM_PROMPT
 from agents.context_builder import ContextBuilder
 from agents.diagnosis_state import DiagnosisState
 from models.diagnosis import DiagnosisDraft
@@ -34,6 +34,8 @@ class DiagnosisAgent:
         context_builder: ContextBuilder,
     ):
         self.runtime = runtime
+        self.runtime.system_prompt = DIAGNOSIS_SYSTEM_PROMPT
+        self.runtime.duplicate_policy = "feedback"
         self.store = store
         self.context_builder = context_builder
 
@@ -103,6 +105,9 @@ class DiagnosisAgent:
         # AgentResult.steps contains execution records,
         # not necessarily the number of LLM iterations.
         state.steps = len(result.steps)
+        for step in result.steps:
+            if step.error:
+                state.mark_missing(f"{step.tool_name}: {step.error}")
 
         # Restore any evidence already saved by tools.
         reconcile_evidence(state, self.store)

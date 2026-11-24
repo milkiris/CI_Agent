@@ -1,3 +1,4 @@
+from errors.agent import ToolCallBlockedError
 
 import pytest
 
@@ -32,7 +33,7 @@ def test_tool_budget():
         "get_job_logs", {"job_id": 3}
     )
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ToolCallBlockedError):
         state.record_tool_call(
             "get_job_logs", {"job_id": 3}
         )

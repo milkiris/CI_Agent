@@ -33,6 +33,10 @@ Rules:
 10. Tool calls must remain within the current
     repository and investigation scope.
 
+Use function calling to request tools. When finished, return only a JSON object:
+{"action": "final", "root_cause": "...", "evidence_ids": ["..."]}
+or {"action": "abstain", "reason": "..."}.
+
 Select one action:
 - tool: request authorized additional evidence
 - final: propose a root cause with evidence IDs
