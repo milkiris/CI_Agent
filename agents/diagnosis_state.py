@@ -32,6 +32,13 @@ class DiagnosisState(BaseModel):
     )
 
     stop_reason: str | None = None
+    
+    steps: int = Field(default=0, ge=0)
+    max_steps: int = Field(default=5, gt=0)
+
+    tool_errors: list[str] = Field(
+        default_factory=list
+    )
 
     def make_action_key(
         self,
@@ -69,6 +76,8 @@ class DiagnosisState(BaseModel):
         tool_name: str,
         arguments: dict,
     ) -> None:
+        # TODO:
+        # 修改现有 record_tool_call()，使它记录工具调用尝试，但让真正的 Retry 策略由底层 Client 和统一执行器管理。
         if self.status != "investigating":
             raise ToolCallBlockedError(
                 "Diagnosis is not investigating"

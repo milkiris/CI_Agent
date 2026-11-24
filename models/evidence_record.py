@@ -13,6 +13,8 @@ EvidenceSource = Literal[
     "git_diff",
     "stack_trace",
     "run_history",
+    "failure_signal",
+    "evidence_match",
 ]
 
 

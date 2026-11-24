@@ -11,12 +11,15 @@ from tools.base import ToolError
 from errors.agent import ToolCallBlockedError
 from tools.registry import ToolRegistry
 from tools.ci_tools import CIEvidenceOutput
+from investigation.evidence_reconciler import reconcile_evidence
+# from investigation.evidence_store import EvidenceStore
 
 
 async def invoke_ci_tool(
     state: DiagnosisState,
     registry: ToolRegistry,
     tool_name: str,
+    # store: EvidenceStore,
     arguments: dict[str, Any],
 ) -> CIEvidenceOutput | ToolError:
 
@@ -68,6 +71,9 @@ async def invoke_ci_tool(
             f"{tool_name}: {type(exc).__name__}"
         )
         raise
+    # finally:
+    #     reconcile_evidence(state, store)
+    
 
     # 5. Handle structured tool errors
     if isinstance(result, ToolError):
