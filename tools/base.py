@@ -1,10 +1,13 @@
 # tools/base.py
 
 import asyncio
+import logging
 from abc import ABC, abstractmethod
-from typing import Literal
 
 from pydantic import BaseModel, ValidationError
+
+
+logger = logging.getLogger(__name__)
 
 
 class ToolError(BaseModel):
@@ -74,6 +77,7 @@ class BaseTool(ABC):
             )
 
         except Exception:
+            logger.exception("Unexpected tool failure: %s", self.name)
             return ToolError(
                 error_type="execution_error",
                 message="Tool execution failed",

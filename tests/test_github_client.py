@@ -188,3 +188,30 @@ async def test_server_error_retry(monkeypatch):
     
     
 
+
+
+@pytest.mark.asyncio
+@respx.mock
+@pytest.mark.parametrize("download", [False, True])
+async def test_transport_failure_distinct_from_response(download):
+    from errors.github import GitHubTransportError
+    api = "https://api.github.com/repos/o/r/actions/jobs/1/logs"
+    url = "https://logs.example.test/log"
+    if download:
+        respx.get(api).respond(302, headers={"Location": url})
+    else:
+        url = api
+    respx.get(url).mock(side_effect=httpx.ConnectError("connection failed"))
+    async with GitHubClient(token="test", max_retries=0) as client:
+        with pytest.raises(GitHubTransportError):
+            await client.get_job_logs("o", "r", 1)
+
+
+@pytest.mark.asyncio
+@respx.mock
+async def test_malformed_json_remains_response_error():
+    from errors.github import GitHubResponseError
+    respx.get("https://api.github.com/repos/o/r/actions/runs/123").respond(200, text="bad json")
+    async with GitHubClient(token="test", max_retries=0) as client:
+        with pytest.raises(GitHubResponseError):
+            await client.get_workflow_run("o", "r", 123)

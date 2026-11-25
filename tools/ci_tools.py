@@ -8,6 +8,24 @@ from pydantic import (
     Field,
 )
 
+from errors.github import (
+    GitHubError, GitHubAuthError, GitHubPermissionError, GitHubNotFoundError,
+    GitHubRateLimitError, GitHubServerError, GitHubTimeoutError,
+    GitHubResponseError, GitHubTransportError,
+)
+
+# Stable, sanitized observations; never forward raw provider URLs or credentials.
+GITHUB_TOOL_ERRORS = {
+    GitHubAuthError: ("github_auth_error", "GitHub authentication failed"),
+    GitHubPermissionError: ("github_permission_error", "GitHub permission denied"),
+    GitHubNotFoundError: ("github_not_found", "GitHub resource not found"),
+    GitHubRateLimitError: ("github_rate_limit", "GitHub rate limit reached"),
+    GitHubServerError: ("github_server_error", "GitHub server unavailable"),
+    GitHubTimeoutError: ("github_timeout", "GitHub request timed out"),
+    GitHubTransportError: ("github_transport_error", "GitHub network transport failed"),
+    GitHubResponseError: ("github_response_error", "Invalid GitHub response"),
+}
+
 from tools.base import BaseTool, ToolExecutionError
 
 from models.evidence_record import EvidenceRecord
@@ -94,6 +112,13 @@ class CollectorTool(BaseTool):
             records = await self.handler(
                 **arguments.model_dump()
             )
+
+        except GitHubError as e:
+            error_type, message = next(
+                (value for cls, value in GITHUB_TOOL_ERRORS.items() if isinstance(e, cls)),
+                ("github_error", "GitHub operation failed"),
+            )
+            raise ToolExecutionError(error_type=error_type, message=message) from e
 
         except InvestigationScopeError as e:
             raise ToolExecutionError(

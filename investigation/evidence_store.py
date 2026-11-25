@@ -1,4 +1,5 @@
 
+from errors.evidence import EvidenceIntegrityError
 from models.evidence_record import EvidenceRecord
 
 
@@ -18,7 +19,7 @@ class EvidenceStore:
 
         if existing is not None:
             if existing != evidence:
-                raise ValueError(
+                raise EvidenceIntegrityError(
                     "Evidence ID collision"
                 )
             return existing

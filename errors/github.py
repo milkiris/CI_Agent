@@ -1,4 +1,4 @@
-# models/errors.py
+"""Failures reported by the GitHub client."""
 
 class GitHubError(Exception):
     """Base exception for all GitHub API errors."""
@@ -54,3 +54,6 @@ class GitHubResponseError(GitHubError):
     Includes invalid JSON, unexpected HTTP responses,
     and other response-processing failures.
     """
+
+class GitHubTransportError(GitHubError):
+    """Connection, DNS or network transport failed; no valid response available."""

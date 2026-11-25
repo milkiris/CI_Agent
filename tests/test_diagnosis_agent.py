@@ -595,3 +595,56 @@ async def test_runtime_external_cancellation_propagates(investigation, evidence)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
+
+
+@pytest.mark.asyncio
+async def test_abstention_has_stable_code_and_separate_message(investigation, evidence):
+    agent, *_ = make_agent([AgentDecision(action="abstain", reason="Need more logs")], evidence)
+    draft = await agent.diagnose(investigation, conversation_id="reason")
+    assert draft.stop_reason == "insufficient_evidence"
+    assert draft.message == "Need more logs"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error_name,code", [
+    ("LLMTimeoutError", "llm_timeout"),
+    ("LLMUnavailableError", "llm_unavailable"),
+    ("ValueError", "runtime_exception"),
+])
+async def test_llm_failure_stop_codes(investigation, evidence, error_name, code):
+    from errors import llm as errors
+    error = ValueError if error_name == "ValueError" else getattr(errors, error_name)
+    agent, llm, *_ = make_agent([], evidence)
+    llm.chat_with_tools = AsyncMock(side_effect=error("private detail"))
+    draft = await agent.diagnose(investigation, conversation_id="llm-error")
+    assert draft.status == "failed"
+    assert draft.stop_reason == code
+    assert draft.message
+    assert "private detail" not in draft.message
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("arguments", ["{", "[]", "null"])
+async def test_parse_error_code_matches_observation(investigation, evidence, arguments):
+    agent, llm, collector, *_ = make_agent([], evidence)
+    message = SimpleNamespace(
+        tool_calls=[SimpleNamespace(id="1", function=SimpleNamespace(
+            name="get_job_logs", arguments=arguments))],
+        model_dump=lambda **kwargs: {"role": "assistant", "content": ""},
+    )
+    llm.chat_with_tools = AsyncMock(side_effect=[message, SimpleNamespace(tool_calls=None, content="done")])
+    result = await agent.runtime.run("parse", "test")
+    assert result.steps[0].error == result.steps[0].observation["error_type"] == "invalid_tool_arguments"
+    assert result.total_tool_calls == 0
+    collector.collect_job_logs.assert_not_awaited()
+
+
+@pytest.mark.asyncio
+async def test_unknown_tool_uses_registry_error_code(evidence):
+    agent, *_ = make_agent([
+        AgentDecision(action="tool", tool_name="absent", arguments={}),
+        AgentDecision(action="abstain", reason="No tool"),
+    ], evidence)
+    result = await agent.runtime.run("unknown", "test")
+    registry_error = await agent.runtime.tool_registry.invoke("absent", {})
+    assert result.steps[0].error == result.steps[0].observation["error_type"] == registry_error.error_type

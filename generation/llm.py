@@ -3,8 +3,8 @@ from openai import AsyncOpenAI
 import asyncio
 import os
 import json
-from openai import APITimeoutError, RateLimitError, APIStatusError, BadRequestError
-from errors.provider import ProviderTimeoutError, ProviderUnavailableError
+from openai import APITimeoutError, RateLimitError, APIStatusError
+from errors.llm import LLMTimeoutError, LLMUnavailableError
 
 from core.config import LLM_MAX_ATTEMPTS, LLM_RETRY_BASE_DELAY
 
@@ -83,11 +83,6 @@ class LLMService:
                         
                         return message
                     
-                    except BadRequestError:
-                        # 400: request 本身有问题
-                        # retry 没意义
-                        raise
-                    
                     except APITimeoutError as exc:
                         span.add_event(
                             "llm.retry",
@@ -99,7 +94,7 @@ class LLMService:
                         
                         if attempt == LLM_MAX_ATTEMPTS - 1:
                             # 最后一次attempt
-                            raise ProviderTimeoutError(
+                            raise LLMTimeoutError(
                                 "LLM provider timed out after retries."
                             ) from exc
 
@@ -115,7 +110,7 @@ class LLMService:
                         )
                         
                         if attempt == LLM_MAX_ATTEMPTS - 1:
-                            raise ProviderUnavailableError(
+                            raise LLMUnavailableError(
                                 "LLM rate limit exceeded after retries."
                             ) from exc
 
@@ -133,7 +128,7 @@ class LLMService:
                                 },
                             )
                             if attempt == LLM_MAX_ATTEMPTS - 1:
-                                raise ProviderUnavailableError(
+                                raise LLMUnavailableError(
                                     f"LLM provider returned {exc.status_code} "
                                     "after retries."
                                 ) from exc

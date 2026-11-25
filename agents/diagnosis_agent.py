@@ -53,6 +53,7 @@ class DiagnosisAgent:
             root_cause=root_cause,
             evidence_ids=evidence_ids or [],
             stop_reason=state.stop_reason,
+            message=state.message,
             tool_calls=state.tool_calls,
             steps=state.steps,
             llm_iterations=state.llm_iterations,
@@ -95,9 +96,8 @@ class DiagnosisAgent:
         except Exception as exc:
             reconcile_evidence(state, self.store)
             state.status = "failed"
-            state.stop_reason = (
-                f"runtime_exception:{type(exc).__name__}"
-            )
+            state.stop_reason = "runtime_exception"
+            state.message = f"Runtime failed ({type(exc).__name__})"
             return self._make_draft(state, "failed")
 
         # 4. Synchronize execution results.
@@ -118,6 +118,7 @@ class DiagnosisAgent:
         if result.error:
 
             state.stop_reason = result.error
+            state.message = result.answer
 
             if result.error in {
                 "max_tool_calls_exceeded",
@@ -152,10 +153,8 @@ class DiagnosisAgent:
         # 7. Model explicitly abstains.
         if decision.action == "abstain":
             state.status = "abstained"
-            state.stop_reason = (
-                decision.reason
-                or "insufficient_evidence"
-            )
+            state.stop_reason = "insufficient_evidence"
+            state.message = decision.reason or "Insufficient evidence to diagnose"
 
             return self._make_draft(
                 state, "abstained"

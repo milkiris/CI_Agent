@@ -184,3 +184,32 @@ async def test_registry_invokes_ci_tool(
     collector.collect_job_logs.assert_awaited_once_with(
         job_id=101
     )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("error_name,code", [
+    ("GitHubAuthError", "github_auth_error"),
+    ("GitHubPermissionError", "github_permission_error"),
+    ("GitHubNotFoundError", "github_not_found"),
+    ("GitHubRateLimitError", "github_rate_limit"),
+    ("GitHubServerError", "github_server_error"),
+    ("GitHubTimeoutError", "github_timeout"),
+    ("GitHubTransportError", "github_transport_error"),
+    ("GitHubResponseError", "github_response_error"),
+    ("GitHubError", "github_error"),
+])
+async def test_github_error_classification(registry, collector, error_name, code):
+    from errors import github
+    collector.collect_job_logs.side_effect = getattr(github, error_name)("private-url")
+    result = await registry.invoke("get_job_logs", {"job_id": 101})
+    assert result.error_type == code
+    assert "private-url" not in result.message
+
+
+@pytest.mark.asyncio
+async def test_unknown_error_is_logged(registry, collector, caplog):
+    collector.collect_job_logs.side_effect = RuntimeError("internal failure")
+    result = await registry.invoke("get_job_logs", {"job_id": 101})
+    assert result.error_type == "execution_error"
+    assert "internal failure" not in result.message
+    assert any(record.exc_info for record in caplog.records)

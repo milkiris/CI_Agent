@@ -9,9 +9,9 @@ from typing import Any, Literal
 
 from agents.state import AgentState, AgentStep, AgentResult
 from agents.context_builder import ContextBuilder
-from errors.provider import (
-    ProviderTimeoutError,
-    ProviderUnavailableError,
+from errors.llm import (
+    LLMTimeoutError,
+    LLMUnavailableError,
 )
 
 from tools.registry import ToolRegistry
@@ -358,7 +358,7 @@ class AgentRuntime:
                             )
                         )
 
-                    except ProviderTimeoutError:
+                    except LLMTimeoutError:
 
                         result = AgentResult(
                             answer=(
@@ -376,7 +376,7 @@ class AgentRuntime:
                             result,
                         )
 
-                    except ProviderUnavailableError:
+                    except LLMUnavailableError:
 
                         result = AgentResult(
                             answer=(
@@ -482,7 +482,7 @@ class AgentRuntime:
                                 arguments={},
                                 observation=error_observation,
                                 latency_ms=0.0,
-                                error="invalid_json",
+                                error="invalid_tool_arguments",
                             )
 
                             state.steps.append(step)
@@ -506,7 +506,7 @@ class AgentRuntime:
                         if tool is None:
 
                             error_observation = {
-                                "error_type": "unknown_tool",
+                                "error_type": "tool_not_found",
                                 "message": (
                                     f"Unknown tool: {tool_name}"
                                 ),
@@ -518,7 +518,7 @@ class AgentRuntime:
                                 arguments=arguments,
                                 observation=error_observation,
                                 latency_ms=0.0,
-                                error="unknown_tool",
+                                error="tool_not_found",
                             )
 
                             state.steps.append(step)

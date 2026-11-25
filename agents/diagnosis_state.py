@@ -9,6 +9,7 @@ class DiagnosisState(BaseModel):
     evidence_ids: list[str] = Field(default_factory=list)
     missing_evidence: list[str] = Field(default_factory=list)
     stop_reason: str | None = None
+    message: str | None = None
     # Snapshots copied from the Runtime, never used to enforce execution limits.
     tool_calls: int = Field(default=0, ge=0)
     steps: int = Field(default=0, ge=0)  # Tool execution records, including rejected calls.

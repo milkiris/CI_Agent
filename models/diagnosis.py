@@ -53,6 +53,7 @@ class DiagnosisDraft(BaseModel):
     )
 
     stop_reason: str | None = None
+    message: str | None = None
 
     tool_calls: int = 0
     steps: int = 0

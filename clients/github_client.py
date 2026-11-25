@@ -23,6 +23,7 @@ from errors.github import (
     GitHubServerError,
     GitHubTimeoutError,
     GitHubResponseError,
+    GitHubTransportError,
 )
 
 
@@ -172,7 +173,7 @@ class GitHubClient:
             except httpx.RequestError as exc:
                 # DNS 解析失败、网络连接失败、网络传输中断
                 if attempt == self.max_retries:
-                    raise GitHubResponseError(
+                    raise GitHubTransportError(
                         f"Network error: {path}"
                     ) from exc
 
@@ -353,6 +354,8 @@ class GitHubClient:
             raise GitHubTimeoutError(
                 "Job log download timed out"
             ) from exc
+        except httpx.RequestError as exc:
+            raise GitHubTransportError("Job log download transport failed") from exc
         except httpx.HTTPError as exc:
             raise GitHubResponseError(
                 "Job log download failed"

@@ -1,3 +1,4 @@
+from errors.evidence import EvidenceIntegrityError
 
 import pytest
 
@@ -70,5 +71,5 @@ def test_same_id_with_different_record_rejected():
         update={"content": "altered evidence"}
     )
 
-    with pytest.raises(ValueError):
+    with pytest.raises(EvidenceIntegrityError):
         store.add(altered)
