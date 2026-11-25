@@ -7,8 +7,6 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-from agents.diagnosis_state import DiagnosisState
-from errors.agent import ToolCallBlockedError
 from errors.evidence import (
     InvestigationScopeError,
     EvidenceIntegrityError,
@@ -19,12 +17,7 @@ from models.evidence_record import EvidenceRecord
 from tools.base import ToolError
 from tools.ci_tools import build_ci_tools, CIEvidenceOutput
 from tools.registry import ToolRegistry
-from tools.ci_executor import invoke_ci_tool
 
-
-# ----------------------------------------
-# Fixtures
-# ----------------------------------------
 
 @pytest.fixture
 def evidence():
@@ -55,25 +48,11 @@ def registry(collector):
     return ToolRegistry(build_ci_tools(collector))
 
 
-@pytest.fixture
-def state():
-    return DiagnosisState(
-        run_id=12345,
-        max_tool_calls=3,
-    )
-
-
-# ----------------------------------------
-# 1. Successful tool execution
-# ----------------------------------------
-
 @pytest.mark.asyncio
 async def test_successful_tool_call(
-    state, registry, collector, evidence
+    registry, collector, evidence
 ):
-    result = await invoke_ci_tool(
-        state=state,
-        registry=registry,
+    result = await registry.invoke(
         tool_name="get_job_logs",
         arguments={"job_id": 101},
     )
@@ -81,89 +60,17 @@ async def test_successful_tool_call(
     assert isinstance(result, CIEvidenceOutput)
     assert result.evidence_ids == [evidence.evidence_id]
 
-    assert state.tool_calls == 1
-    assert evidence.evidence_id in state.evidence_ids
 
     collector.collect_job_logs.assert_awaited_once_with(
         job_id=101
     )
 
 
-# ----------------------------------------
-# 2. Duplicate tool call
-# ----------------------------------------
-
-@pytest.mark.asyncio
-async def test_duplicate_tool_call(
-    state, registry, collector
-):
-    await invoke_ci_tool(
-        state,
-        registry,
-        "get_job_logs",
-        {"job_id": 101},
-    )
-
-    with pytest.raises(
-        ToolCallBlockedError,
-        match="Duplicate tool call",
-    ):
-        await invoke_ci_tool(
-            state,
-            registry,
-            "get_job_logs",
-            {"job_id": 101},
-        )
-
-    assert state.tool_calls == 1
-
-    # Duplicate must not execute again
-    collector.collect_job_logs.assert_awaited_once()
-
-
-# ----------------------------------------
-# 3. Tool budget exceeded
-# ----------------------------------------
-
-@pytest.mark.asyncio
-async def test_tool_budget_exceeded(
-    state, registry, collector
-):
-    state.max_tool_calls = 1
-
-    await invoke_ci_tool(
-        state,
-        registry,
-        "get_job_logs",
-        {"job_id": 101},
-    )
-
-    with pytest.raises(
-        ToolCallBlockedError,
-        match="Tool call budget exceeded",
-    ):
-        await invoke_ci_tool(
-            state,
-            registry,
-            "get_job_logs",
-            {"job_id": 102},
-        )
-
-    assert state.tool_calls == 1
-    collector.collect_job_logs.assert_awaited_once()
-
-
-# ----------------------------------------
-# 4. Invalid arguments
-# ----------------------------------------
-
 @pytest.mark.asyncio
 async def test_invalid_tool_arguments(
-    state, registry, collector
+    registry, collector
 ):
-    result = await invoke_ci_tool(
-        state,
-        registry,
+    result = await registry.invoke(
         "get_job_logs",
         {"job_id": -5},
     )
@@ -171,38 +78,26 @@ async def test_invalid_tool_arguments(
     assert isinstance(result, ToolError)
     assert result.error_type == "validation_error"
 
-    # Validation happens before budget consumption
-    assert state.tool_calls == 0
+    # Invalid arguments must not reach the collector
     collector.collect_job_logs.assert_not_awaited()
 
 
-# ----------------------------------------
-# 5. Unknown tool
-# ----------------------------------------
-
 @pytest.mark.asyncio
 async def test_unknown_tool(
-    state, registry
+    registry
 ):
-    result = await invoke_ci_tool(
-        state,
-        registry,
+    result = await registry.invoke(
         "unknown_tool",
         {},
     )
 
     assert isinstance(result, ToolError)
     assert result.error_type == "tool_not_found"
-    assert state.tool_calls == 0
 
-
-# ----------------------------------------
-# 6. Investigation scope violation
-# ----------------------------------------
 
 @pytest.mark.asyncio
 async def test_scope_error(
-    state, registry, collector
+    registry, collector
 ):
     collector.collect_job_logs.side_effect = (
         InvestigationScopeError(
@@ -210,9 +105,7 @@ async def test_scope_error(
         )
     )
 
-    result = await invoke_ci_tool(
-        state,
-        registry,
+    result = await registry.invoke(
         "get_job_logs",
         {"job_id": 999},
     )
@@ -220,30 +113,21 @@ async def test_scope_error(
     assert isinstance(result, ToolError)
     assert result.error_type == "scope_error"
 
-    assert state.tool_calls == 1
-    assert state.evidence_ids == []
-    assert "get_job_logs: scope_error" in state.missing_evidence
 
     collector.collect_job_logs.assert_awaited_once_with(
         job_id=999
     )
 
 
-# ----------------------------------------
-# 7. Evidence integrity error
-# ----------------------------------------
-
 @pytest.mark.asyncio
 async def test_evidence_integrity_error(
-    state, registry, collector
+    registry, collector
 ):
     collector.collect_job_logs.side_effect = (
         EvidenceIntegrityError("Job log ID mismatch")
     )
 
-    result = await invoke_ci_tool(
-        state,
-        registry,
+    result = await registry.invoke(
         "get_job_logs",
         {"job_id": 101},
     )
@@ -251,17 +135,10 @@ async def test_evidence_integrity_error(
     assert isinstance(result, ToolError)
     assert result.error_type == "evidence_integrity_error"
 
-    assert state.tool_calls == 1
-    assert state.evidence_ids == []
-
-
-# ----------------------------------------
-# 8. Tool execution timeout
-# ----------------------------------------
 
 @pytest.mark.asyncio
 async def test_tool_timeout(
-    state, registry, collector
+    registry, collector
 ):
     async def slow_handler(job_id):
         await asyncio.sleep(1)
@@ -272,51 +149,13 @@ async def test_tool_timeout(
     tool = registry.get("get_job_logs")
     tool.timeout_seconds = 0.01
 
-    result = await invoke_ci_tool(
-        state,
-        registry,
+    result = await registry.invoke(
         "get_job_logs",
         {"job_id": 101},
     )
 
     assert isinstance(result, ToolError)
     assert result.error_type == "timeout"
-
-    assert state.tool_calls == 1
-    assert state.evidence_ids == []
-    assert "get_job_logs: timeout" in state.missing_evidence
-
-
-# ----------------------------------------
-# 9. Canonical argument deduplication
-# ----------------------------------------
-
-@pytest.mark.asyncio
-async def test_canonical_arguments_deduplicated(
-    state, registry, collector
-):
-    await invoke_ci_tool(
-        state,
-        registry,
-        "get_job_logs",
-        {"job_id": "101"},
-    )
-
-    with pytest.raises(
-        ToolCallBlockedError,
-        match="Duplicate tool call",
-    ):
-        await invoke_ci_tool(
-            state,
-            registry,
-            "get_job_logs",
-            {"job_id": 101},
-        )
-
-    assert state.tool_calls == 1
-    collector.collect_job_logs.assert_awaited_once_with(
-        job_id=101
-    )
 
 
 @pytest.mark.asyncio
@@ -345,8 +184,3 @@ async def test_registry_invokes_ci_tool(
     collector.collect_job_logs.assert_awaited_once_with(
         job_id=101
     )
-    
-
-
-# Add to tests/test_ci_tools.py
-

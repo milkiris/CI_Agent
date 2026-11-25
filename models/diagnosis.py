@@ -56,6 +56,7 @@ class DiagnosisDraft(BaseModel):
 
     tool_calls: int = 0
     steps: int = 0
+    llm_iterations: int = 0
 
     missing_evidence: list[str] = Field(
         default_factory=list

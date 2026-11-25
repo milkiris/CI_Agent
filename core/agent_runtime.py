@@ -1,6 +1,7 @@
 import asyncio
 import json
 import time
+import math
 from pydantic import ValidationError
 
 from collections.abc import Awaitable, Callable
@@ -114,6 +115,7 @@ class AgentRuntime:
         system_prompt: str | None = None,
         on_tool_result: ToolResultCallback | None = None,
         duplicate_policy: DuplicatePolicy = "stop",
+        max_run_seconds: float = 60.0,
     ):
         if max_iteration <= 0:
             raise ValueError("max_iteration must be greater than zero")
@@ -125,6 +127,10 @@ class AgentRuntime:
             raise ValueError(
                 f"Unsupported duplicate policy: {duplicate_policy}"
             )
+
+        if not math.isfinite(max_run_seconds) or max_run_seconds <= 0:
+            raise ValueError("max_run_seconds must be finite and greater than zero")
+        self.max_run_seconds = max_run_seconds
 
         self.llm_service = llm_service
         self.tool_registry = tool_registry
@@ -190,6 +196,8 @@ class AgentRuntime:
             result.total_tool_calls,
         )
 
+        span.set_attribute("agent.llm_iterations", result.total_llm_iterations)
+
         if result.error:
             span.set_attribute(
                 "agent.error",
@@ -237,6 +245,34 @@ class AgentRuntime:
         conversation_id: str,
         user_message: str,
         *,
+        on_tool_result: ToolResultCallback | None = None,
+    ) -> AgentResult:
+        """Bound the entire run, including history, LLM, tools and callbacks."""
+        state = AgentState()
+        deadline = asyncio.timeout(self.max_run_seconds)
+        try:
+            async with deadline:
+                return await self._run(
+                    conversation_id, user_message, state=state,
+                    on_tool_result=on_tool_result,
+                )
+        except TimeoutError:
+            if not deadline.expired():
+                raise
+            return AgentResult(
+                answer="The investigation time budget was exhausted.",
+                steps=state.steps,
+                total_tool_calls=state.tool_calls,
+                total_llm_iterations=state.llm_iterations,
+                error="run_timeout",
+            )
+
+    async def _run(
+        self,
+        conversation_id: str,
+        user_message: str,
+        *,
+        state: AgentState,
         on_tool_result: ToolResultCallback | None = None,
     ) -> AgentResult:
 
@@ -290,11 +326,7 @@ class AgentRuntime:
                     current_user_message=user_message,
                 )
 
-                state = AgentState(
-                    messages=messages,
-                    steps=[],
-                    tool_calls=0,
-                )
+                state.messages = messages
 
                 tools = [
                     tool.schema()
@@ -306,6 +338,7 @@ class AgentRuntime:
                 # ============================================
 
                 for iteration in range(self.max_iteration):
+                    state.llm_iterations += 1
 
                     span.set_attribute(
                         "agent.current_iteration",
@@ -334,6 +367,7 @@ class AgentRuntime:
                             ),
                             steps=state.steps,
                             total_tool_calls=state.tool_calls,
+                            total_llm_iterations=state.llm_iterations,
                             error="llm_timeout",
                         )
 
@@ -352,6 +386,7 @@ class AgentRuntime:
                             ),
                             steps=state.steps,
                             total_tool_calls=state.tool_calls,
+                            total_llm_iterations=state.llm_iterations,
                             error="llm_unavailable",
                         )
 
@@ -390,6 +425,7 @@ class AgentRuntime:
                             answer=answer,
                             steps=state.steps,
                             total_tool_calls=state.tool_calls,
+                            total_llm_iterations=state.llm_iterations,
                         )
 
                         return self._record_agent_result(
@@ -572,6 +608,7 @@ class AgentRuntime:
                                     answer=fallback_answer,
                                     steps=state.steps,
                                     total_tool_calls=state.tool_calls,
+                                    total_llm_iterations=state.llm_iterations,
                                     error="duplicate_tool_call",
                                 )
 
@@ -618,6 +655,7 @@ class AgentRuntime:
                                 answer=fallback_answer,
                                 steps=state.steps,
                                 total_tool_calls=state.tool_calls,
+                                total_llm_iterations=state.llm_iterations,
                                 error="max_tool_calls_exceeded",
                             )
 
@@ -644,65 +682,9 @@ class AgentRuntime:
 
                         try:
 
-                            tool_result = await asyncio.wait_for(
-                                tool.invoke(arguments),
-                                timeout=TOOL_TIMEOUT_SECONDS,
-                            )
-
-                        # ------------------------------------
-                        # 3.6 Tool timeout
-                        # ------------------------------------
-
-                        except asyncio.TimeoutError:
-
-                            latency_ms = (
-                                time.perf_counter() - start
-                            ) * 1000
-
-                            span.add_event(
-                                "agent.tool_timeout",
-                                {
-                                    "tool.name": tool_name,
-                                    "tool.timeout_seconds": (
-                                        TOOL_TIMEOUT_SECONDS
-                                    ),
-                                },
-                            )
-
-                            error_observation = {
-                                "error_type": "tool_timeout",
-                                "message": (
-                                    "The tool execution timed out."
-                                ),
-                            }
-
-                            step = AgentStep(
-                                step_id=len(state.steps) + 1,
-                                tool_name=tool_name,
-                                arguments=arguments,
-                                observation=error_observation,
-                                latency_ms=latency_ms,
-                                error="tool_timeout",
-                            )
-
-                            state.steps.append(step)
-
-                            state.messages.append({
-                                "role": "tool",
-                                "tool_call_id": tool_call.id,
-                                "content": (
-                                    self.context_builder
-                                    .truncate_tool_result(
-                                        error_observation
-                                    )
-                                ),
-                            })
-
-                            continue
-
-                        # ------------------------------------
-                        # 3.7 Unexpected tool execution error
-                        # ------------------------------------
+                            # BaseTool owns the individual tool timeout.
+                            # run() separately enforces the overall deadline.
+                            tool_result = await tool.invoke(arguments)
 
                         except Exception as exc:
 
@@ -874,6 +856,7 @@ class AgentRuntime:
                                     answer=fallback_answer,
                                     steps=state.steps,
                                     total_tool_calls=state.tool_calls,
+                                    total_llm_iterations=state.llm_iterations,
                                     error="tool_result_sync_error",
                                 )
 
@@ -944,6 +927,7 @@ class AgentRuntime:
                     answer=fallback_answer,
                     steps=state.steps,
                     total_tool_calls=state.tool_calls,
+                    total_llm_iterations=state.llm_iterations,
                     error="max_agent_steps_exceeded",
                 )
 

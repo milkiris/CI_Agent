@@ -532,3 +532,66 @@ async def test_runtime_recovers_partially_saved_evidence(investigation, evidence
     assert draft.evidence_ids == [evidence.evidence_id]
     assert draft.missing_evidence == ["get_job_logs: execution_error"]
     assert draft.tool_calls == 1
+
+@pytest.mark.asyncio
+async def test_runtime_deduplicates_normalized_arguments(investigation, evidence):
+    agent, llm, collector, *_ = make_agent([
+        AgentDecision(action="tool", tool_name="get_job_logs", arguments={"job_id": "456"}),
+        AgentDecision(action="tool", tool_name="get_job_logs", arguments={"job_id": 456}),
+        AgentDecision(action="abstain", reason="No further evidence"),
+    ], evidence)
+    draft = await agent.diagnose(investigation, conversation_id="normalized")
+    collector.collect_job_logs.assert_awaited_once_with(job_id=456)
+    assert draft.tool_calls == 1
+    assert draft.steps == 2
+    assert draft.llm_iterations == 3
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("phase", ["history", "llm", "tool", "callback"])
+async def test_whole_run_deadline(investigation, evidence, phase):
+    import asyncio
+    cancelled = asyncio.Event()
+
+    async def slow(*args, **kwargs):
+        try:
+            await asyncio.sleep(10)
+        finally:
+            cancelled.set()
+
+    agent, llm, collector, *_ = make_agent([
+        AgentDecision(action="tool", tool_name="get_job_logs", arguments={"job_id": 456}),
+    ], evidence)
+    agent.runtime.max_run_seconds = 0.01
+    if phase == "history":
+        agent.runtime.conversation_store.get_messages = slow
+    elif phase == "llm":
+        llm.chat_with_tools = slow
+    elif phase == "tool":
+        collector.collect_job_logs.side_effect = slow
+    else:
+        agent.runtime.on_tool_result = slow
+    draft = await agent.diagnose(investigation, conversation_id="deadline")
+    assert draft.status == "abstained"
+    assert draft.stop_reason == "run_timeout"
+    assert draft.tool_calls == (1 if phase in {"tool", "callback"} else 0)
+    assert draft.llm_iterations == (0 if phase == "history" else 1)
+    assert cancelled.is_set()
+
+
+@pytest.mark.asyncio
+async def test_runtime_external_cancellation_propagates(investigation, evidence):
+    import asyncio
+    entered = asyncio.Event()
+
+    async def waiting(**kwargs):
+        entered.set()
+        await asyncio.Event().wait()
+
+    agent, llm, *_ = make_agent([], evidence)
+    llm.chat_with_tools = waiting
+    task = asyncio.create_task(agent.diagnose(investigation, conversation_id="cancel"))
+    await entered.wait()
+    task.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await task

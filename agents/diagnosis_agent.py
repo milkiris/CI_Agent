@@ -55,6 +55,7 @@ class DiagnosisAgent:
             stop_reason=state.stop_reason,
             tool_calls=state.tool_calls,
             steps=state.steps,
+            llm_iterations=state.llm_iterations,
             missing_evidence=state.missing_evidence,
         )
 
@@ -105,6 +106,7 @@ class DiagnosisAgent:
         # AgentResult.steps contains execution records,
         # not necessarily the number of LLM iterations.
         state.steps = len(result.steps)
+        state.llm_iterations = result.total_llm_iterations
         for step in result.steps:
             if step.error:
                 state.mark_missing(f"{step.tool_name}: {step.error}")
@@ -119,6 +121,7 @@ class DiagnosisAgent:
 
             if result.error in {
                 "max_tool_calls_exceeded",
+                "run_timeout",
                 "max_agent_steps_exceeded",
                 "duplicate_tool_call",
             }:
