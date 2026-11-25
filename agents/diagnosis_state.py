@@ -1,11 +1,11 @@
 """Diagnosis data; execution policy and counters are owned by AgentRuntime."""
-from typing import Literal
+from models.diagnosis_status import InvestigationStatus
 from pydantic import BaseModel, Field
 
 
 class DiagnosisState(BaseModel):
     run_id: int
-    status: Literal["investigating", "completed", "abstained", "failed"] = "investigating"
+    status: InvestigationStatus = "investigating"
     evidence_ids: list[str] = Field(default_factory=list)
     missing_evidence: list[str] = Field(default_factory=list)
     stop_reason: str | None = None

@@ -39,7 +39,7 @@ class MockDecisionSource:
 
         decision = self.decisions.pop(0)
         if decision.action != "tool":
-            return SimpleNamespace(tool_calls=None, content=decision.model_dump_json())
+            return SimpleNamespace(tool_calls=None, content=decision.model_dump_json(exclude={"tool_name", "arguments"}))
         payload = {"role": "assistant", "content": None, "tool_calls": [{
             "id": str(self.call_count), "type": "function", "function": {
                 "name": decision.tool_name, "arguments": json.dumps(decision.arguments)}}]}

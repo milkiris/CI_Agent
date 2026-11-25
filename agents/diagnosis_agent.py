@@ -2,27 +2,18 @@
 # agents/diagnosis_agent.py
 
 
-from pydantic import BaseModel, Field, ValidationError
-from typing import Literal
+from pydantic import ValidationError
 
 from core.agent_runtime import AgentRuntime
 from agents.prompts import DIAGNOSIS_SYSTEM_PROMPT
 from agents.context_builder import ContextBuilder
 from agents.diagnosis_state import DiagnosisState
-from models.diagnosis import DiagnosisDraft
+from models.diagnosis import DiagnosisDraft, FinalDecision
+from models.diagnosis_status import DiagnosisDraftStatus
 from models.evidence import InvestigationContext
 
 from investigation.evidence_store import EvidenceStore
 from investigation.evidence_reconciler import reconcile_evidence
-
-
-class FinalDecision(BaseModel):
-    """Structured LLM final response."""
-
-    action: Literal["final", "abstain"]
-    root_cause: str | None = None
-    evidence_ids: list[str] = Field(default_factory=list)
-    reason: str | None = None
 
 
 class DiagnosisAgent:
@@ -42,9 +33,10 @@ class DiagnosisAgent:
     def _make_draft(
         self,
         state: DiagnosisState,
-        status: Literal["proposed", "abstained", "failed"],
+        status: DiagnosisDraftStatus,
         root_cause: str | None = None,
         evidence_ids: list[str] | None = None,
+        decision: FinalDecision | None = None,
     ) -> DiagnosisDraft:
 
         return DiagnosisDraft(
@@ -58,6 +50,7 @@ class DiagnosisAgent:
             steps=state.steps,
             llm_iterations=state.llm_iterations,
             missing_evidence=state.missing_evidence,
+            **(decision.model_dump(include={"root_cause_category", "claims", "suggested_fix", "confidence"}) if decision else {}),
         )
 
     async def diagnose(
@@ -195,13 +188,14 @@ class DiagnosisAgent:
                 )
 
         # 9. Produce a diagnosis draft.
-        state.status = "completed"
+        state.status = "proposed"
         state.stop_reason = "final_proposed"
 
         return self._make_draft(
             state,
             "proposed",
             root_cause=decision.root_cause,
+            decision=decision,
             evidence_ids=list(
                 dict.fromkeys(decision.evidence_ids)
             ),

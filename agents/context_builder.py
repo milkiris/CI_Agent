@@ -31,6 +31,8 @@ class ContextBuilder:
         for signal in investigation.failure_signals:
 
             record = EvidenceRecord.create(
+                run_id=state.run_id,
+                head_sha=investigation.failure_context.workflow.head_sha,
                 source_type="failure_signal",
                 source_ref=(
                     f"job/{signal.source_job_id}/"
@@ -47,6 +49,8 @@ class ContextBuilder:
         for match in investigation.evidence_matches:
 
             record = EvidenceRecord.create(
+                run_id=state.run_id,
+                head_sha=investigation.failure_context.workflow.head_sha,
                 source_type="evidence_match",
                 source_ref=(
                     f"signal/{match.signal_id}/"

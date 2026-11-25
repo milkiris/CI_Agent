@@ -34,8 +34,14 @@ Rules:
     repository and investigation scope.
 
 Use function calling to request tools. When finished, return only a JSON object:
-{"action": "final", "root_cause": "...", "evidence_ids": ["..."]}
+{"action": "final", "root_cause": "...", "root_cause_category": "code_regression", "evidence_ids": ["..."]}
 or {"action": "abstain", "reason": "..."}.
+
+For a final diagnosis, root_cause_category must be one of code_regression,
+environment_failure, dependency_failure, configuration_failure, flaky_test.
+Optional fields: claims (evidence_id plus file_path, line_number, exception_type,
+match_type), suggested_fix, confidence (high, medium, low).
+Do not include a status field. The application assigns report status after validation.
 
 Select one action:
 - tool: request authorized additional evidence

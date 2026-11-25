@@ -6,7 +6,9 @@
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
+from models.diagnosis_report import RootCauseCategory, Confidence, EvidenceClaim
+from models.diagnosis_status import DiagnosisDraftStatus
 
 
 class AgentDecision(BaseModel):
@@ -40,11 +42,7 @@ class DiagnosisDraft(BaseModel):
 
     run_id: int
 
-    status: Literal[
-        "proposed",
-        "abstained",
-        "failed",
-    ]
+    status: DiagnosisDraftStatus
 
     root_cause: str | None = None
 
@@ -52,8 +50,12 @@ class DiagnosisDraft(BaseModel):
         default_factory=list
     )
 
-    stop_reason: str | None = None
     message: str | None = None
+    root_cause_category: RootCauseCategory = "unknown"
+    claims: list[EvidenceClaim] = Field(default_factory=list)
+    suggested_fix: str | None = None
+    confidence: Confidence | None = None
+    stop_reason: str | None = None
 
     tool_calls: int = 0
     steps: int = 0
@@ -63,3 +65,16 @@ class DiagnosisDraft(BaseModel):
         default_factory=list
     )
 
+
+
+class FinalDecision(BaseModel):
+    """LLM decision; report status is assigned by the application."""
+    model_config = ConfigDict(extra="forbid")
+    action: Literal["final", "abstain"]
+    root_cause: str | None = None
+    evidence_ids: list[str] = Field(default_factory=list)
+    reason: str | None = None
+    root_cause_category: RootCauseCategory = "unknown"
+    claims: list[EvidenceClaim] = Field(default_factory=list)
+    suggested_fix: str | None = None
+    confidence: Confidence | None = None

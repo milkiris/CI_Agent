@@ -22,7 +22,9 @@ class EvidenceCollector:
         run_attempt: int,
         allowed_job_ids: set[int],
         allowed_diff: tuple[str, str] | None = None,
+        head_sha: str | None = None,
     ):
+        self.head_sha = head_sha
         self.provider = provider
         self.store = store
 
@@ -43,6 +45,8 @@ class EvidenceCollector:
     ) -> EvidenceRecord:
 
         evidence = EvidenceRecord.create(
+            run_id=self.run_id,
+            head_sha=self.head_sha,
             source_type=source_type,
             source_ref=source_ref,
             content=content,
@@ -63,6 +67,9 @@ class EvidenceCollector:
 
         if workflow.id != self.run_id:
             raise EvidenceIntegrityError("Workflow ID mismatch")
+
+        if self.head_sha is not None and workflow.head_sha != self.head_sha:
+            raise EvidenceIntegrityError("Workflow commit mismatch")
 
         content = workflow.model_dump_json()
 

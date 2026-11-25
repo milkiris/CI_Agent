@@ -24,6 +24,8 @@ class EvidenceRecord(BaseModel):
     source_ref: str
     content: str
 
+    run_id: int | None = None
+    head_sha: str | None = None
     truncated: bool = False
 
     @classmethod
@@ -33,11 +35,13 @@ class EvidenceRecord(BaseModel):
         source_ref: str,
         content: str,
         truncated: bool = False,
+        run_id: int | None = None,
+        head_sha: str | None = None,
     ) -> "EvidenceRecord":
 
         payload = (
             f"{source_type}\0{source_ref}\0"
-            f"{content}\0{truncated}"
+            f"{content}\0{truncated}\0{run_id}\0{head_sha}"
         )
 
         digest = hashlib.sha256(
@@ -50,4 +54,6 @@ class EvidenceRecord(BaseModel):
             source_ref=source_ref,
             content=content,
             truncated=truncated,
+            run_id=run_id,
+            head_sha=head_sha,
         )
