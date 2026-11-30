@@ -3,8 +3,8 @@ from openai import AsyncOpenAI
 import asyncio
 import os
 import json
-from openai import APITimeoutError, RateLimitError, APIStatusError
-from errors.llm import LLMTimeoutError, LLMUnavailableError
+from openai import APITimeoutError, RateLimitError, APIStatusError, AuthenticationError
+from errors.llm import LLMTimeoutError, LLMUnavailableError, LLMAuthenticationError
 
 from core.config import LLM_MAX_ATTEMPTS, LLM_RETRY_BASE_DELAY
 
@@ -83,6 +83,9 @@ class LLMService:
                         
                         return message
                     
+                    except AuthenticationError as exc:
+                        raise LLMAuthenticationError("LLM authentication failed; check DEEPSEEK_API_KEY") from exc
+
                     except APITimeoutError as exc:
                         span.add_event(
                             "llm.retry",

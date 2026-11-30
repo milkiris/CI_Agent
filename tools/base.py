@@ -6,7 +6,7 @@ from abc import ABC, abstractmethod
 
 from pydantic import BaseModel, ValidationError
 
-
+# 工具遇到未预料的异常时，增加完整异常日志，方便排查；返回给调用方的仍是简短的通用错误说明。
 logger = logging.getLogger(__name__)
 
 

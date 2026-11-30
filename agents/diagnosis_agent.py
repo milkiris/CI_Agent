@@ -1,14 +1,14 @@
 
 # agents/diagnosis_agent.py
 
-
+# 组织 CI 诊断、检查模型结论、生成草稿。
 from pydantic import ValidationError
 
 from core.agent_runtime import AgentRuntime
 from agents.prompts import DIAGNOSIS_SYSTEM_PROMPT
 from agents.context_builder import ContextBuilder
 from agents.diagnosis_state import DiagnosisState
-from models.diagnosis import DiagnosisDraft, FinalDecision
+from models.diagnosis import DiagnosisDraft, FinalDecision, parse_final_decision
 from models.diagnosis_status import DiagnosisDraftStatus
 from models.evidence import InvestigationContext
 
@@ -48,7 +48,8 @@ class DiagnosisAgent:
             message=state.message,
             tool_calls=state.tool_calls,
             steps=state.steps,
-            llm_iterations=state.llm_iterations,
+            tool_steps=state.tool_steps,
+            llm_iterations=state.llm_iterations,   # 将模型调用轮数写入诊断草稿；增加对“整个调查超时”的处理，让它成为明确的停止原因。
             missing_evidence=state.missing_evidence,
             **(decision.model_dump(include={"root_cause_category", "claims", "suggested_fix", "confidence"}) if decision else {}),
         )
@@ -98,6 +99,7 @@ class DiagnosisAgent:
 
         # AgentResult.steps contains execution records,
         # not necessarily the number of LLM iterations.
+        state.tool_steps = [step.model_copy(deep=True) for step in result.steps]
         state.steps = len(result.steps)
         state.llm_iterations = result.total_llm_iterations
         for step in result.steps:
@@ -131,11 +133,11 @@ class DiagnosisAgent:
 
         # 6. Parse structured final output.
         try:
-            decision = FinalDecision.model_validate_json(
+            decision = parse_final_decision(
                 result.answer
             )
 
-        except ValidationError:
+        except (ValidationError, ValueError):
             state.status = "abstained"
             state.stop_reason = "invalid_final_output"
 

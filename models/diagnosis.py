@@ -1,3 +1,6 @@
+from agents.state import AgentStep
+import json
+
 # models/diagnosis.py
 # 定义 LLM 决策模型和 DiagnosisDraft, LLM 的输出变得可验证。
 
@@ -60,6 +63,7 @@ class DiagnosisDraft(BaseModel):
     tool_calls: int = 0
     steps: int = 0
     llm_iterations: int = 0
+    tool_steps: list[AgentStep] = Field(default_factory=list)
 
     missing_evidence: list[str] = Field(
         default_factory=list
@@ -78,3 +82,26 @@ class FinalDecision(BaseModel):
     claims: list[EvidenceClaim] = Field(default_factory=list)
     suggested_fix: str | None = None
     confidence: Confidence | None = None
+
+
+def parse_final_decision(answer: str) -> FinalDecision:
+    """Accept one JSON decision, optionally surrounded by prose or fences.
+
+    Never choose between multiple objects or salvage a nested decision.
+    """
+    decoder = json.JSONDecoder()
+    objects = []
+    offset = 0
+    while offset < len(answer):
+        start = answer.find("{", offset)
+        if start < 0:
+            break
+        try:
+            value, end = decoder.raw_decode(answer, start)
+        except json.JSONDecodeError as exc:
+            raise ValueError("Malformed JSON in final answer") from exc
+        objects.append(value)
+        offset = end
+    if len(objects) != 1:
+        raise ValueError("Expected exactly one final decision object")
+    return FinalDecision.model_validate(objects[0])

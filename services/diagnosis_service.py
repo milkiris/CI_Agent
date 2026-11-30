@@ -20,7 +20,7 @@ async def diagnose_report(agent: DiagnosisAgent, investigation: InvestigationCon
                                 validation=ValidationResult(valid=False, errors=[type(exc).__name__])),
         )
     trace = DiagnosisTrace(run_id=workflow.id, stop_reason=draft.stop_reason,
-                           tool_calls=draft.tool_calls, steps=draft.steps,
+                           tool_calls=draft.tool_calls, steps=draft.steps, tool_steps=draft.tool_steps,
                            llm_iterations=draft.llm_iterations, missing_evidence=draft.missing_evidence)
     try:
         candidate = build_report(draft)

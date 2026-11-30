@@ -1,3 +1,4 @@
+# 驱动模型与工具循环，控制调用额度、重复请求和整体超时。
 import asyncio
 import json
 import time
@@ -10,6 +11,7 @@ from typing import Any, Literal
 from agents.state import AgentState, AgentStep, AgentResult
 from agents.context_builder import ContextBuilder
 from errors.llm import (
+    LLMAuthenticationError,
     LLMTimeoutError,
     LLMUnavailableError,
 )
@@ -357,6 +359,15 @@ class AgentRuntime:
                                 tools=tools,
                             )
                         )
+
+                    except LLMAuthenticationError:
+                        return self._record_agent_result(span, AgentResult(
+                            answer="LLM authentication failed; check DEEPSEEK_API_KEY",
+                            steps=state.steps,
+                            total_tool_calls=state.tool_calls,
+                            total_llm_iterations=state.llm_iterations,
+                            error="llm_authentication_error",
+                        ))
 
                     except LLMTimeoutError:
 
@@ -951,4 +962,10 @@ class AgentRuntime:
                     )
                 )
 
-                raise
+                return AgentResult(
+                    answer=f"Runtime failed ({type(exc).__name__})",
+                    steps=state.steps,
+                    total_tool_calls=state.tool_calls,
+                    total_llm_iterations=state.llm_iterations,
+                    error="runtime_exception",
+                )

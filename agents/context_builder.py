@@ -3,6 +3,7 @@
 # 因为 LLM 不需要每次都阅读完整的 GitHub Logs、Git Diff 和所有 EvidenceRecord，所以需要 ContextBuilder 帮它筛选和组织信息。
 
 import json
+import re
 
 from models.evidence import InvestigationContext
 from models.evidence_record import EvidenceRecord
@@ -95,13 +96,14 @@ class ContextBuilder:
             f"Head SHA: {workflow.head_sha}\n"
             f"Diff available: "
             f"{investigation.diff_available}"
-        )
+        )  # 写入本次 CI 运行的基本信息： 运行 ID、结果、第几次尝试、提交 SHA、是否有 diff
 
         lines.append(header)
 
         # Create a lookup from signal ID to matching files.
-        matches_by_signal = {}
+        matches_by_signal = {}   
 
+        # 将代码匹配结果按失败信号分组。
         for match in investigation.evidence_matches:
             matches_by_signal.setdefault(
                 match.signal_id, []
@@ -112,7 +114,7 @@ class ContextBuilder:
             investigation.failure_signals,
             key=lambda signal: (
                 0 if any(
-                    m.match_type == "exact_line"
+                    m.match_type == "exact_line"    # 有 exact_line 匹配的优先展示。
                     for m in matches_by_signal.get(
                         signal.signal_id, []
                     )
@@ -206,35 +208,32 @@ class ContextBuilder:
         # Agent 调用新工具后，把新获得的证据整理成给 LLM 的观察结果
 
         lines = []
-
         for record in evidence:
-            # Keep the ID and source even when the
-            # original content is too large.
-            header = (
+            prefix = (
                 f"Evidence ID: {record.evidence_id}\n"
                 f"Source: {record.source_type}\n"
                 f"Reference: {record.source_ref}\n"
-                f"Truncated: {record.truncated}\n"
+                f"Source truncated: {record.truncated}\n"
             )
-
-            remaining = (
-                self.max_observation_chars
-                - sum(len(x) + 1 for x in lines)
-                - len(header)
-                - 50
-            )
-
+            used = len("\n\n".join(lines)) + (2 if lines else 0)
+            # Reserve the longer flag so the final string stays in budget.
+            remaining = self.max_observation_chars - used - len(prefix) - len("Context truncated: False\nContent:\n")
             if remaining <= 0:
                 break
-
-            content = record.content[:remaining]
-
-            lines.append(
-                header
-                + "Content:\n"
-                + content
-            )
-
+            shortened = len(record.content) > remaining
+            content = record.content
+            if shortened:
+                if record.source_type == "job_log":
+                    # Prefer the failure section over checkout/setup noise.
+                    marker = re.search(r"={3,} FAILURES ={3,}|Traceback \(most recent call last\):|^.*(?:FAILED |E   |Error:|error:)", content, re.MULTILINE)
+                    if marker:
+                        start = max(0, marker.start() - min(200, remaining // 5))
+                        content = content[start:start + remaining]
+                    else:
+                        content = content[-remaining:]
+                else:
+                    content = content[:remaining]
+            lines.append(prefix + f"Context truncated: {shortened}\nContent:\n" + content)
         return "\n\n".join(lines)
 
     def build(self, *, system_prompt: str, history: list[dict], current_user_message: str) -> list[dict]:
@@ -246,6 +245,7 @@ class ContextBuilder:
 
     def truncate_tool_result(self, observation: dict) -> str:
         if "records" in observation:
+            # 整理工具结果的入口。如果结果里有证据记录，就交给 build_tool_observation；否则转成 JSON 文字并按长度截短。
             return self.build_tool_observation([
                 EvidenceRecord.model_validate(record)
                 for record in observation["records"]
