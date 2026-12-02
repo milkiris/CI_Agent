@@ -13,6 +13,7 @@ class StackFrame(BaseModel):
 
 
 class FailureSignal(BaseModel):
+    # 从日志中提取的一条失败现象
     signal_id: str     # 唯一标识一个失败信号，供后续引用
 
     source_job_id: int   # 表示信号来自哪个 GitHub Job

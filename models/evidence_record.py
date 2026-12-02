@@ -19,14 +19,16 @@ EvidenceSource = Literal[
 
 
 class EvidenceRecord(BaseModel):
-    evidence_id: str
-    source_type: EvidenceSource
-    source_ref: str
-    content: str
+    # 被统一登记、可通过 ID 引用的一条证据
+    # 统一的证据包装，被Evidencestore保存
+    evidence_id: str  # 证据id
+    source_type: EvidenceSource # 是日志、失败信号，还是匹配结果
+    source_ref: str  # 来源位置
+    content: str  # 证据内容，当前定义为字符串
 
-    run_id: int | None = None
-    head_sha: str | None = None
-    truncated: bool = False
+    run_id: int | None = None  # 所属 workflow run
+    head_sha: str | None = None  # 所属提交
+    truncated: bool = False   # 原始证据是否截断
 
     @classmethod
     def create(

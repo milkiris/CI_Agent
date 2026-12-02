@@ -1,0 +1,29 @@
+{
+  "case_id": "flaky_001",
+  "source": {
+    "owner": "milkiris",
+    "repo": "ci-triage-benchmark",
+    "branch": "experiment/007",
+    "run_id": 46602869761,
+    "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+    "head_sha": "8ae03c75dd5a87d0fa2448485dfdd2dce8394496"
+  },
+  "derived_from": null,
+  "schema_version": 1,
+  "run_attempt": 1,
+  "fixture_sha256": {
+    "workflow.json": "530c500304edaec76005a93660baca27b486b3f29604a3aa1ed81fb367b45a1e",
+    "jobs.json": "62c1f2c2bfb1583f066aab6027298060b5f8a827bf0d16c33ecb30decefe8102",
+    "job_logs.txt": "95c2cc2e106ebd2334590f765322e081a199487b3bd04ed26ca78f3faaa25333",
+    "diff.json": "e32c14e9cbb26c7f50b8e300cc927a63dc62fc2d9a1fd6a7077adbc7c064538c"
+  },
+  "logs": [
+    {
+      "job_id": 142488227278,
+      "start_line": 1,
+      "end_line": 230,
+      "truncated": false
+    }
+  ],
+  "degradation": null
+}

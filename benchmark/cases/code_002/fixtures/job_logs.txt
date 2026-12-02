@@ -1,0 +1,228 @@
+﻿2026-12-01T07:58:55.7711758Z Current runner version: '2.338.2'
+2026-12-01T07:58:55.7740037Z ##[group]Runner Image Provisioner
+2026-12-01T07:58:55.7741092Z Hosted Compute Agent
+2026-12-01T07:58:55.7741843Z Version: 20261111.635
+2026-12-01T07:58:55.7742594Z Commit: b8a594ea514ff44cadb5342986c68b1eac6e22ed
+2026-12-01T07:58:55.7743565Z Build Date: 2026-11-11T01:49:01Z
+2026-12-01T07:58:55.7744374Z Worker ID: {dba35d55-1cc1-4193-9139-c9b416933721}
+2026-12-01T07:58:55.7745520Z Region: eastus
+2026-12-01T07:58:55.7746272Z Cloud: Azure
+2026-12-01T07:58:55.7746895Z ##[endgroup]
+2026-12-01T07:58:55.7749105Z ##[group]Operating System
+2026-12-01T07:58:55.7749839Z Ubuntu
+2026-12-01T07:58:55.7750555Z 26.04.1
+2026-12-01T07:58:55.7751223Z LTS
+2026-12-01T07:58:55.7751829Z ##[endgroup]
+2026-12-01T07:58:55.7752535Z ##[group]Runner Image
+2026-12-01T07:58:55.7753254Z Image: ubuntu-26.04
+2026-12-01T07:58:55.7753902Z Version: 20261122.9.1
+2026-12-01T07:58:55.7755781Z Included Software: https://github.com/actions/runner-images/blob/ubuntu26/20261122.9/images/ubuntu/Ubuntu2604-Readme.md
+2026-12-01T07:58:55.7757864Z Image Release: https://github.com/actions/runner-images/releases/tag/ubuntu26%2F20261122.9
+2026-12-01T07:58:55.7759085Z ##[endgroup]
+2026-12-01T07:58:55.7760572Z ##[group]GITHUB_TOKEN Permissions
+2026-12-01T07:58:55.7762876Z Contents: read
+2026-12-01T07:58:55.7764127Z Metadata: read
+2026-12-01T07:58:55.7764962Z ##[endgroup]
+2026-12-01T07:58:55.7767546Z Secret source: Actions
+2026-12-01T07:58:55.7768811Z Cache mode: write
+2026-12-01T07:58:55.7769879Z Prepare workflow directory
+2026-12-01T07:58:55.8210649Z Prepare all required actions
+2026-12-01T07:58:55.8267806Z Getting action download info
+2026-12-01T07:58:56.1020182Z Download action repository 'actions/checkout@v4' (SHA:11d5960a326750d5838078e36cf38b85af677262)
+2026-12-01T07:58:56.2540569Z Download action repository 'actions/setup-python@v5' (SHA:a26af69be951a213d495a4c3e4e4022e16d87065)
+2026-12-01T07:58:56.4962514Z Complete job name: pytest
+2026-12-01T07:58:56.5681334Z ##[group]Run actions/checkout@v4
+2026-12-01T07:58:56.5682064Z with:
+2026-12-01T07:58:56.5682461Z   repository: milkiris/ci-triage-benchmark
+2026-12-01T07:58:56.5685677Z   token: ***
+2026-12-01T07:58:56.5686041Z   ssh-strict: true
+2026-12-01T07:58:56.5686405Z   ssh-user: git
+2026-12-01T07:58:56.5686771Z   persist-credentials: true
+2026-12-01T07:58:56.5687176Z   clean: true
+2026-12-01T07:58:56.5687540Z   sparse-checkout-cone-mode: true
+2026-12-01T07:58:56.5687961Z   fetch-depth: 1
+2026-12-01T07:58:56.5688309Z   fetch-tags: false
+2026-12-01T07:58:56.5688668Z   show-progress: true
+2026-12-01T07:58:56.5689026Z   lfs: false
+2026-12-01T07:58:56.5689364Z   submodules: false
+2026-12-01T07:58:56.5689720Z   set-safe-directory: true
+2026-12-01T07:58:56.5690124Z   allow-unsafe-pr-checkout: false
+2026-12-01T07:58:56.5690686Z env:
+2026-12-01T07:58:56.5691027Z   APP_API_KEY: test-key
+2026-12-01T07:58:56.5691401Z ##[endgroup]
+2026-12-01T07:58:56.8827226Z Syncing repository: milkiris/ci-triage-benchmark
+2026-12-01T07:58:56.8829920Z ##[group]Getting Git version info
+2026-12-01T07:58:56.8833334Z Working directory is '/home/runner/work/ci-triage-benchmark/ci-triage-benchmark'
+2026-12-01T07:58:56.8834919Z [command]/usr/bin/git version
+2026-12-01T07:58:56.8835527Z git version 2.56.1
+2026-12-01T07:58:56.8837408Z ##[endgroup]
+2026-12-01T07:58:56.8842316Z Temporarily overriding HOME='/home/runner/work/_temp/53c81bd5-db44-4bc5-a865-c3c5c2ec2ebc' before making global git config changes
+2026-12-01T07:58:56.8844064Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-01T07:58:56.8845781Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ci-triage-benchmark/ci-triage-benchmark
+2026-12-01T07:58:56.8848035Z Deleting the contents of '/home/runner/work/ci-triage-benchmark/ci-triage-benchmark'
+2026-12-01T07:58:56.8849464Z ##[group]Initializing the repository
+2026-12-01T07:58:56.8850503Z [command]/usr/bin/git init /home/runner/work/ci-triage-benchmark/ci-triage-benchmark
+2026-12-01T07:58:56.8851742Z hint: Using 'master' as the name for the initial branch. This default branch name
+2026-12-01T07:58:56.8853344Z hint: will change to "main" in Git 3.0. To configure the initial branch name
+2026-12-01T07:58:56.8854429Z hint: to use in all of your new repositories, which will suppress this warning,
+2026-12-01T07:58:56.8855471Z hint: call:
+2026-12-01T07:58:56.8855948Z hint:
+2026-12-01T07:58:56.8856599Z hint: 	git config --global init.defaultBranch <name>
+2026-12-01T07:58:56.8857371Z hint:
+2026-12-01T07:58:56.8858071Z hint: Names commonly chosen instead of 'master' are 'main', 'trunk' and
+2026-12-01T07:58:56.8859158Z hint: 'development'. The just-created branch can be renamed via this command:
+2026-12-01T07:58:56.8860081Z hint:
+2026-12-01T07:58:56.8860587Z hint: 	git branch -m <name>
+2026-12-01T07:58:56.8861159Z hint:
+2026-12-01T07:58:56.8861916Z hint: Disable this message with "git config set advice.defaultBranchName false"
+2026-12-01T07:58:56.8863333Z Initialized empty Git repository in /home/runner/work/ci-triage-benchmark/ci-triage-benchmark/.git/
+2026-12-01T07:58:56.8865621Z [command]/usr/bin/git remote add origin https://github.com/milkiris/ci-triage-benchmark
+2026-12-01T07:58:56.8867609Z ##[endgroup]
+2026-12-01T07:58:56.8868514Z ##[group]Disabling automatic garbage collection
+2026-12-01T07:58:56.8869307Z [command]/usr/bin/git config --local gc.auto 0
+2026-12-01T07:58:56.8870975Z ##[endgroup]
+2026-12-01T07:58:56.8871794Z ##[group]Setting up auth
+2026-12-01T07:58:56.8872648Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-01T07:58:56.8875506Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-01T07:58:56.9585977Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-01T07:58:56.9597729Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-01T07:58:56.9737287Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-01T07:58:56.9741494Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-01T07:58:57.0007727Z [command]/usr/bin/git config --local http.https://github.com/.extraheader AUTHORIZATION: basic ***
+2026-12-01T07:58:57.0047309Z ##[endgroup]
+2026-12-01T07:58:57.0048201Z ##[group]Fetching the repository
+2026-12-01T07:58:57.0057889Z [command]/usr/bin/git -c protocol.version=2 fetch --no-tags --prune --no-recurse-submodules --depth=1 origin +3f3d4a1bfac9852bd9e7bb0284c65437d6b1c95b:refs/remotes/origin/experiment/002
+2026-12-01T07:58:57.2239694Z From https://github.com/milkiris/ci-triage-benchmark
+2026-12-01T07:58:57.2241840Z  * [new ref]         3f3d4a1bfac9852bd9e7bb0284c65437d6b1c95b -> origin/experiment/002
+2026-12-01T07:58:57.2246931Z ##[endgroup]
+2026-12-01T07:58:57.2248369Z ##[group]Determining the checkout info
+2026-12-01T07:58:57.2250201Z ##[endgroup]
+2026-12-01T07:58:57.2251297Z [command]/usr/bin/git sparse-checkout disable
+2026-12-01T07:58:57.2281150Z [command]/usr/bin/git config --local --unset-all extensions.worktreeConfig
+2026-12-01T07:58:57.2311622Z ##[group]Checking out the ref
+2026-12-01T07:58:57.2315708Z [command]/usr/bin/git checkout --progress --force -B experiment/002 refs/remotes/origin/experiment/002
+2026-12-01T07:58:57.2383246Z Switched to a new branch 'experiment/002'
+2026-12-01T07:58:57.2390262Z branch 'experiment/002' set up to track 'origin/experiment/002'.
+2026-12-01T07:58:57.2397642Z ##[endgroup]
+2026-12-01T07:58:57.2441759Z [command]/usr/bin/git log -1 --format=%H
+2026-12-01T07:58:57.2466265Z 3f3d4a1bfac9852bd9e7bb0284c65437d6b1c95b
+2026-12-01T07:58:57.2739065Z ##[group]Run actions/setup-python@v5
+2026-12-01T07:58:57.2739606Z with:
+2026-12-01T07:58:57.2739974Z   python-version: 3.12
+2026-12-01T07:58:57.2740554Z   check-latest: false
+2026-12-01T07:58:57.2743656Z   token: ***
+2026-12-01T07:58:57.2744049Z   update-environment: true
+2026-12-01T07:58:57.2744491Z   allow-prereleases: false
+2026-12-01T07:58:57.2745041Z   freethreaded: false
+2026-12-01T07:58:57.2745428Z env:
+2026-12-01T07:58:57.2745780Z   APP_API_KEY: test-key
+2026-12-01T07:58:57.2746183Z ##[endgroup]
+2026-12-01T07:58:57.3901901Z ##[group]Installed versions
+2026-12-01T07:58:57.4006496Z (node:2087) [DEP0040] DeprecationWarning: The `punycode` module is deprecated. Please use a userland alternative instead.
+2026-12-01T07:58:57.4008065Z Successfully set up CPython (3.12.16)
+2026-12-01T07:58:57.4009794Z ##[endgroup]
+2026-12-01T07:58:57.4036018Z (Use `node --trace-deprecation ...` to show where the warning was created)
+2026-12-01T07:58:57.4245413Z ##[group]Run python -m venv .venv
+2026-12-01T07:58:57.4246329Z [36;1mpython -m venv .venv[0m
+2026-12-01T07:58:57.4247263Z [36;1m.venv/bin/python -m pip install -r requirements.txt[0m
+2026-12-01T07:58:57.4304083Z shell: /usr/bin/bash -e {0}
+2026-12-01T07:58:57.4304931Z env:
+2026-12-01T07:58:57.4305495Z   APP_API_KEY: test-key
+2026-12-01T07:58:57.4306306Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-01T07:58:57.4307438Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-01T07:58:57.4308557Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-01T07:58:57.4309599Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-01T07:58:57.4310628Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-01T07:58:57.4311665Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-01T07:58:57.4312560Z ##[endgroup]
+2026-12-01T07:59:00.2283598Z Collecting pytest==7.4.4 (from -r requirements.txt (line 1))
+2026-12-01T07:59:00.2482589Z   Downloading pytest-7.4.4-py3-none-any.whl.metadata (7.9 kB)
+2026-12-01T07:59:00.2755894Z Collecting requests==2.32.5 (from -r requirements.txt (line 2))
+2026-12-01T07:59:00.2793534Z   Downloading requests-2.32.5-py3-none-any.whl.metadata (4.9 kB)
+2026-12-01T07:59:00.2911669Z Collecting iniconfig (from pytest==7.4.4->-r requirements.txt (line 1))
+2026-12-01T07:59:00.2948667Z   Downloading iniconfig-2.3.1-py3-none-any.whl.metadata (2.8 kB)
+2026-12-01T07:59:00.3083191Z Collecting packaging (from pytest==7.4.4->-r requirements.txt (line 1))
+2026-12-01T07:59:00.3122475Z   Downloading packaging-26.4-py3-none-any.whl.metadata (3.5 kB)
+2026-12-01T07:59:00.3249202Z Collecting pluggy<2.0,>=0.12 (from pytest==7.4.4->-r requirements.txt (line 1))
+2026-12-01T07:59:00.3283762Z   Downloading pluggy-1.7.0-py3-none-any.whl.metadata (5.0 kB)
+2026-12-01T07:59:00.4396139Z Collecting charset_normalizer<4,>=2 (from requests==2.32.5->-r requirements.txt (line 2))
+2026-12-01T07:59:00.4434456Z   Downloading charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl.metadata (43 kB)
+2026-12-01T07:59:00.4615864Z Collecting idna<4,>=2.5 (from requests==2.32.5->-r requirements.txt (line 2))
+2026-12-01T07:59:00.4652067Z   Downloading idna-3.20-py3-none-any.whl.metadata (7.2 kB)
+2026-12-01T07:59:00.4889461Z Collecting urllib3<3,>=1.21.1 (from requests==2.32.5->-r requirements.txt (line 2))
+2026-12-01T07:59:00.4935554Z   Downloading urllib3-2.8.0-py3-none-any.whl.metadata (7.4 kB)
+2026-12-01T07:59:00.5145832Z Collecting certifi>=2017.4.17 (from requests==2.32.5->-r requirements.txt (line 2))
+2026-12-01T07:59:00.5178438Z   Downloading certifi-2026.11.20-py3-none-any.whl.metadata (2.5 kB)
+2026-12-01T07:59:00.5294125Z Downloading pytest-7.4.4-py3-none-any.whl (325 kB)
+2026-12-01T07:59:00.5410921Z Downloading requests-2.32.5-py3-none-any.whl (64 kB)
+2026-12-01T07:59:00.5477827Z Downloading certifi-2026.11.20-py3-none-any.whl (127 kB)
+2026-12-01T07:59:00.5540666Z Downloading charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (257 kB)
+2026-12-01T07:59:00.5622146Z Downloading idna-3.20-py3-none-any.whl (69 kB)
+2026-12-01T07:59:00.5701860Z Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+2026-12-01T07:59:00.5768346Z Downloading urllib3-2.8.0-py3-none-any.whl (135 kB)
+2026-12-01T07:59:00.5828428Z Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+2026-12-01T07:59:00.5882960Z Downloading packaging-26.4-py3-none-any.whl (140 kB)
+2026-12-01T07:59:00.6123877Z Installing collected packages: urllib3, pluggy, packaging, iniconfig, idna, charset_normalizer, certifi, requests, pytest
+2026-12-01T07:59:01.0691959Z Successfully installed certifi-2026.11.20 charset_normalizer-3.5.3 idna-3.20 iniconfig-2.3.1 packaging-26.4 pluggy-1.7.0 pytest-7.4.4 requests-2.32.5 urllib3-2.8.0
+2026-12-01T07:59:01.1206251Z 
+2026-12-01T07:59:01.1225597Z [notice] A new release of pip is available: 25.0.1 -> 26.3
+2026-12-01T07:59:01.1396840Z [notice] To update, run: python -m pip install --upgrade pip
+2026-12-01T07:59:01.1866444Z ##[group]Run .venv/bin/python -m pytest tests/ -v
+2026-12-01T07:59:01.1866777Z [36;1m.venv/bin/python -m pytest tests/ -v[0m
+2026-12-01T07:59:01.1898190Z shell: /usr/bin/bash -e {0}
+2026-12-01T07:59:01.1898393Z env:
+2026-12-01T07:59:01.1898564Z   APP_API_KEY: test-key
+2026-12-01T07:59:01.1898808Z   pythonLocation: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-01T07:59:01.1899161Z   PKG_CONFIG_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib/pkgconfig
+2026-12-01T07:59:01.1899493Z   Python_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-01T07:59:01.1899791Z   Python2_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-01T07:59:01.1900084Z   Python3_ROOT_DIR: /opt/hostedtoolcache/Python/3.12.16/x64
+2026-12-01T07:59:01.1900374Z   LD_LIBRARY_PATH: /opt/hostedtoolcache/Python/3.12.16/x64/lib
+2026-12-01T07:59:01.1900625Z ##[endgroup]
+2026-12-01T07:59:01.5125984Z ============================= test session starts ==============================
+2026-12-01T07:59:01.5133276Z platform linux -- Python 3.12.16, pytest-7.4.4, pluggy-1.7.0 -- /home/runner/work/ci-triage-benchmark/ci-triage-benchmark/.venv/bin/python
+2026-12-01T07:59:01.5135853Z cachedir: .pytest_cache
+2026-12-01T07:59:01.5136288Z rootdir: /home/runner/work/ci-triage-benchmark/ci-triage-benchmark
+2026-12-01T07:59:01.5709255Z collecting ... collected 12 items
+2026-12-01T07:59:01.5709510Z 
+2026-12-01T07:59:01.5709872Z tests/test_api_client.py::test_build_request PASSED                      [  8%]
+2026-12-01T07:59:01.5710505Z tests/test_auth.py::test_login_success PASSED                            [ 16%]
+2026-12-01T07:59:01.5711118Z tests/test_auth.py::test_login_invalid_password PASSED                   [ 25%]
+2026-12-01T07:59:01.5714749Z tests/test_auth.py::test_login_invalid_username PASSED                   [ 33%]
+2026-12-01T07:59:01.5899159Z tests/test_calculator.py::test_calculate_discount FAILED                 [ 41%]
+2026-12-01T07:59:01.5900441Z tests/test_calculator.py::test_calculate_total PASSED                    [ 50%]
+2026-12-01T07:59:01.5905167Z tests/test_calculator.py::test_calculate_total_invalid_quantity PASSED   [ 58%]
+2026-12-01T07:59:01.5925360Z tests/test_config.py::test_get_api_key PASSED                            [ 66%]
+2026-12-01T07:59:01.5926216Z tests/test_utils.py::test_generate_number PASSED                         [ 75%]
+2026-12-01T07:59:01.5926815Z tests/test_utils.py::test_classify_success PASSED                        [ 83%]
+2026-12-01T07:59:01.5927395Z tests/test_utils.py::test_classify_unauthorized PASSED                   [ 91%]
+2026-12-01T07:59:01.5942500Z tests/test_utils.py::test_classify_unknown PASSED                        [100%]
+2026-12-01T07:59:01.5943099Z 
+2026-12-01T07:59:01.5943501Z =================================== FAILURES ===================================
+2026-12-01T07:59:01.5944157Z ___________________________ test_calculate_discount ____________________________
+2026-12-01T07:59:01.5944817Z 
+2026-12-01T07:59:01.5945077Z     def test_calculate_discount():
+2026-12-01T07:59:01.5945546Z >       assert calculate_discount(100, 0.2) == 80
+2026-12-01T07:59:01.5946157Z E       TypeError: calculate_discount() missing 1 required positional argument: 'tax'
+2026-12-01T07:59:01.5946938Z 
+2026-12-01T07:59:01.5947186Z tests/test_calculator.py:7: TypeError
+2026-12-01T07:59:01.5947679Z =========================== short test summary info ============================
+2026-12-01T07:59:01.5948593Z FAILED tests/test_calculator.py::test_calculate_discount - TypeError: calculate_discount() missing 1 required positional argument: 'tax'
+2026-12-01T07:59:01.5949494Z ========================= 1 failed, 11 passed in 0.08s =========================
+2026-12-01T07:59:01.6272224Z ##[error]Process completed with exit code 1.
+2026-12-01T07:59:01.6397417Z Post job cleanup.
+2026-12-01T07:59:01.7181154Z [command]/usr/bin/git version
+2026-12-01T07:59:01.7228365Z git version 2.56.1
+2026-12-01T07:59:01.7301651Z Temporarily overriding HOME='/home/runner/work/_temp/0b0ba0dd-d4ed-4c32-b9d4-6739caea4111' before making global git config changes
+2026-12-01T07:59:01.7302819Z Adding repository directory to the temporary git global config as a safe directory
+2026-12-01T07:59:01.7303887Z [command]/usr/bin/git config --global --add safe.directory /home/runner/work/ci-triage-benchmark/ci-triage-benchmark
+2026-12-01T07:59:01.7396981Z [command]/usr/bin/git config --local --name-only --get-regexp core\.sshCommand
+2026-12-01T07:59:01.7435894Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'core\.sshCommand' && git config --local --unset-all 'core.sshCommand' || :"
+2026-12-01T07:59:01.7881274Z [command]/usr/bin/git config --local --name-only --get-regexp http\.https\:\/\/github\.com\/\.extraheader
+2026-12-01T07:59:01.7915335Z http.https://github.com/.extraheader
+2026-12-01T07:59:01.7966034Z [command]/usr/bin/git config --local --unset-all http.https://github.com/.extraheader
+2026-12-01T07:59:01.7985863Z [command]/usr/bin/git submodule foreach --recursive sh -c "git config --local --name-only --get-regexp 'http\.https\:\/\/github\.com\/\.extraheader' && git config --local --unset-all 'http.https://github.com/.extraheader' || :"
+2026-12-01T07:59:01.8618123Z [command]/usr/bin/git config --local --name-only --get-regexp ^includeIf\.gitdir:
+2026-12-01T07:59:01.8645365Z [command]/usr/bin/git submodule foreach --recursive git config --local --show-origin --name-only --get-regexp remote.origin.url
+2026-12-01T07:59:01.9247482Z Cleaning up orphan processes
+2026-12-01T07:59:01.9533383Z ##[warning]Node.js 20 is deprecated. The following actions target Node.js 20 but are being forced to run on Node.js 24: actions/checkout@v4, actions/setup-python@v5. For more information see: https://github.blog/changelog/2025-09-19-deprecation-of-node-20-on-github-actions-runners/

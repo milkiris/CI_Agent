@@ -1,0 +1,15 @@
+{
+  "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+  "head_sha": "05729209c9c09a66598886bc342f235a9ca11997",
+  "files": [
+    {
+      "filename": ".github/workflows/pytest.yml",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "patch": "@@ -18,7 +18,7 @@ jobs:\n       - name: Set up Python\n         uses: actions/setup-python@v5\n         with:\n-          python-version: \"3.12\"\n+          python-version: \"3.9\"\n       - name: Install dependencies\n         run: |\n           python -m venv .venv"
+    }
+  ],
+  "additions": 1,
+  "deletions": 1
+}

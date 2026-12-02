@@ -42,7 +42,7 @@ class AgentDecision(BaseModel):
 
 
 class DiagnosisDraft(BaseModel):
-
+    # Agent 产生的诊断草稿，由DiagnosisAgent创建
     run_id: int
 
     status: DiagnosisDraftStatus
@@ -54,6 +54,8 @@ class DiagnosisDraft(BaseModel):
     )
 
     message: str | None = None
+    raw_final_output: str | None = None
+    final_output_errors: list[str] = Field(default_factory=list)
     root_cause_category: RootCauseCategory = "unknown"
     claims: list[EvidenceClaim] = Field(default_factory=list)
     suggested_fix: str | None = None
@@ -73,6 +75,7 @@ class DiagnosisDraft(BaseModel):
 
 class FinalDecision(BaseModel):
     """LLM decision; report status is assigned by the application."""
+    # 对模型最终回答的结构定义，解析模型回答时创建
     model_config = ConfigDict(extra="forbid")
     action: Literal["final", "abstain"]
     root_cause: str | None = None
@@ -86,7 +89,6 @@ class FinalDecision(BaseModel):
 
 def parse_final_decision(answer: str) -> FinalDecision:
     """Accept one JSON decision, optionally surrounded by prose or fences.
-
     Never choose between multiple objects or salvage a nested decision.
     """
     decoder = json.JSONDecoder()

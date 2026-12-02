@@ -1,0 +1,59 @@
+[
+  {
+    "id": 142488232354,
+    "run_id": 46602871073,
+    "name": "pytest",
+    "status": "completed",
+    "conclusion": "failure",
+    "steps": [
+      {
+        "name": "Set up job",
+        "number": 1,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Checkout repository",
+        "number": 2,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Set up Python",
+        "number": 3,
+        "status": "completed",
+        "conclusion": "failure"
+      },
+      {
+        "name": "Install dependencies",
+        "number": 4,
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Run pytest",
+        "number": 5,
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Post Set up Python",
+        "number": 9,
+        "status": "completed",
+        "conclusion": "skipped"
+      },
+      {
+        "name": "Post Checkout repository",
+        "number": 10,
+        "status": "completed",
+        "conclusion": "success"
+      },
+      {
+        "name": "Complete job",
+        "number": 11,
+        "status": "completed",
+        "conclusion": "success"
+      }
+    ]
+  }
+]

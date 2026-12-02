@@ -1,0 +1,22 @@
+{
+  "case_id": "unknown_001",
+  "source": null,
+  "derived_from": "code_001",
+  "schema_version": 1,
+  "run_attempt": 1,
+  "fixture_sha256": {
+    "workflow.json": "f0da2edd8623ceb0a89559ab91a90ea69437aece6190ad120004f0fbe2f9f3b4",
+    "jobs.json": "9f5bd29c6efb17fd5270653a5c8e3682e2f1bbf5e88270df36702ab797c9a57b",
+    "job_logs.txt": "c0e84bbfe0ddc353988da107c72bbd2b2e64751844d646f7800a55ef5b41d12b",
+    "diff.json": "6a44447fcbfa2dd4ff5af56c13018c643c758135ed63c435287f0debfbcb95e0"
+  },
+  "logs": [
+    {
+      "job_id": 142488231172,
+      "start_line": 1,
+      "end_line": 1,
+      "truncated": true
+    }
+  ],
+  "degradation": "remove_diagnostic_evidence"
+}

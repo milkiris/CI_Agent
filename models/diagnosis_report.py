@@ -27,6 +27,8 @@ Confidence = Literal[
 
 
 class EvidenceClaim(BaseModel):
+    # 模型针对某条证据作出的结构化事实声明	“证据 ev_123 指向 src/auth.py 第 5 行”
+    # 来自于模型llm
     model_config = ConfigDict(extra="forbid")
 
     evidence_id: str
@@ -45,6 +47,7 @@ class EvidenceClaim(BaseModel):
 
 
 class DiagnosisReport(BaseModel):
+    # 模型最终对外输出的诊断报告	报告构建和收尾流程
     model_config = ConfigDict(extra="forbid")
 
     run_id: int

@@ -1,0 +1,29 @@
+{
+  "case_id": "dep_002",
+  "source": {
+    "owner": "milkiris",
+    "repo": "ci-triage-benchmark",
+    "branch": "experiment/004",
+    "run_id": 46602869352,
+    "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+    "head_sha": "e78d44fc7553102cc5b9926291098cf0c71d8983"
+  },
+  "derived_from": null,
+  "schema_version": 1,
+  "run_attempt": 1,
+  "fixture_sha256": {
+    "workflow.json": "157d7b9787cf9c1677a60af00347a1955484fbad972b8ac019c9552eb7440b2b",
+    "jobs.json": "e6e03512056f335e9d64307dab59a318e2a220d55fbaa5208da02820dbdfa07e",
+    "job_logs.txt": "8a0b029c342cf9e04d5e84b14cb45d60b1b51a0551f65db6e9a37995e8d5e968",
+    "diff.json": "4d3f7fe82e9f2d481ec82de202eae15f62624f27ca32b802844feca2ebd31dd9"
+  },
+  "logs": [
+    {
+      "job_id": 142488225290,
+      "start_line": 1,
+      "end_line": 174,
+      "truncated": false
+    }
+  ],
+  "degradation": null
+}

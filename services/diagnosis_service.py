@@ -1,3 +1,4 @@
+# 把草稿变成经过检查的报告
 import logging
 from pydantic import ValidationError
 from agents.diagnosis_agent import DiagnosisAgent
@@ -20,6 +21,8 @@ async def diagnose_report(agent: DiagnosisAgent, investigation: InvestigationCon
                                 validation=ValidationResult(valid=False, errors=[type(exc).__name__])),
         )
     trace = DiagnosisTrace(run_id=workflow.id, stop_reason=draft.stop_reason,
+                           raw_final_output=draft.raw_final_output,
+                           final_output_errors=draft.final_output_errors,
                            tool_calls=draft.tool_calls, steps=draft.steps, tool_steps=draft.tool_steps,
                            llm_iterations=draft.llm_iterations, missing_evidence=draft.missing_evidence)
     try:

@@ -2,6 +2,14 @@
 # agents/diagnosis_agent.py
 
 # 组织 CI 诊断、检查模型结论、生成草稿。
+# 接收 InvestigationContext。
+# 先创建 DiagnosisState，记录本次调查状态，再通过 ContextBuilder 做两件事：
+# FailureSignal / EvidenceMatch
+#     → 包装成 EvidenceRecord
+#     → 存入 EvidenceStore
+#     → 将证据 ID 登记到 DiagnosisState
+
+import json
 from pydantic import ValidationError
 
 from core.agent_runtime import AgentRuntime
@@ -25,7 +33,11 @@ class DiagnosisAgent:
         context_builder: ContextBuilder,
     ):
         self.runtime = runtime
-        self.runtime.system_prompt = DIAGNOSIS_SYSTEM_PROMPT
+        self.runtime.system_prompt = (
+            DIAGNOSIS_SYSTEM_PROMPT
+            + "\nFinal response JSON Schema:\n"
+            + json.dumps(FinalDecision.model_json_schema(), ensure_ascii=False)
+        )
         self.runtime.duplicate_policy = "feedback"
         self.store = store
         self.context_builder = context_builder
@@ -41,6 +53,8 @@ class DiagnosisAgent:
 
         return DiagnosisDraft(
             run_id=state.run_id,
+            raw_final_output=state.raw_final_output,
+            final_output_errors=state.final_output_errors,
             status=status,
             root_cause=root_cause,
             evidence_ids=evidence_ids or [],
@@ -131,13 +145,21 @@ class DiagnosisAgent:
                 state, "failed"
             )
 
-        # 6. Parse structured final output.
+        # 6. Parse structured final output. Preserve raw output for evaluator diagnostics.
+        state.raw_final_output = result.answer
         try:
             decision = parse_final_decision(
                 result.answer
             )
 
-        except (ValidationError, ValueError):
+        except (ValidationError, ValueError) as exc:
+            if isinstance(exc, ValidationError):
+                state.final_output_errors = [
+                    ".".join(str(part) for part in error["loc"]) + ": " + error["type"]
+                    for error in exc.errors(include_input=False, include_url=False)
+                ]
+            else:
+                state.final_output_errors = [str(exc)]
             state.status = "abstained"
             state.stop_reason = "invalid_final_output"
 

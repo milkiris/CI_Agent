@@ -1,6 +1,5 @@
-
 # services/investigation_service.py
-
+# 把原始资料变成调查资料, 没有 LLM 推理。 日志解析和 diff 匹配都是程序规则。
 from models.github import FailureContext
 from models.failure import FailureSignal
 from models.evidence import InvestigationContext

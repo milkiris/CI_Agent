@@ -61,7 +61,7 @@ class CommitDiff(GitHubModel):
 
 
 class FailureContext(GitHubModel): 
-    # 统一后续日志解析器和 Agent 的数据输入。
+    # 从 GitHub 获取的一次 CI 失败资料包
     workflow: WorkflowRun
     failed_jobs: list[WorkflowJob] 
     logs: list[JobLogs]

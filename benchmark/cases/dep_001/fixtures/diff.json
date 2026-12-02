@@ -1,0 +1,15 @@
+{
+  "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+  "head_sha": "765891fdd125f3e23b27ff49fd341b6ca213bddd",
+  "files": [
+    {
+      "filename": "requirements.txt",
+      "status": "modified",
+      "additions": 0,
+      "deletions": 1,
+      "patch": "@@ -1,2 +1 @@\n pytest==7.4.4\n-requests==2.32.5"
+    }
+  ],
+  "additions": 0,
+  "deletions": 1
+}

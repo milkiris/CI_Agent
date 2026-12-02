@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {
+      "case_id": "code_001",
+      "source": {
+        "owner": "milkiris",
+        "repo": "ci-triage-benchmark",
+        "branch": "experiment/001",
+        "run_id": 46602870746,
+        "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+        "head_sha": "0a53a73249809b01f4b74c346d2d74b60badfa14"
+      },
+      "derived_from": null
+    },
+    {
+      "case_id": "code_002",
+      "source": {
+        "owner": "milkiris",
+        "repo": "ci-triage-benchmark",
+        "branch": "experiment/002",
+        "run_id": 46602870186,
+        "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+        "head_sha": "3f3d4a1bfac9852bd9e7bb0284c65437d6b1c95b"
+      },
+      "derived_from": null
+    },
+    {
+      "case_id": "dep_001",
+      "source": {
+        "owner": "milkiris",
+        "repo": "ci-triage-benchmark",
+        "branch": "experiment/003",
+        "run_id": 46602870569,
+        "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+        "head_sha": "765891fdd125f3e23b27ff49fd341b6ca213bddd"
+      },
+      "derived_from": null
+    },
+    {
+      "case_id": "dep_002",
+      "source": {
+        "owner": "milkiris",
+        "repo": "ci-triage-benchmark",
+        "branch": "experiment/004",
+        "run_id": 46602869352,
+        "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+        "head_sha": "e78d44fc7553102cc5b9926291098cf0c71d8983"
+      },
+      "derived_from": null
+    },
+    {
+      "case_id": "env_001",
+      "source": {
+        "owner": "milkiris",
+        "repo": "ci-triage-benchmark",
+        "branch": "experiment/005",
+        "run_id": 46602870427,
+        "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+        "head_sha": "8619a8ff15cbb2c4ff63eeed41b979498f10aca9"
+      },
+      "derived_from": null
+    },
+    {
+      "case_id": "env_002",
+      "source": {
+        "owner": "milkiris",
+        "repo": "ci-triage-benchmark",
+        "branch": "experiment/006",
+        "run_id": 46602871073,
+        "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+        "head_sha": "05729209c9c09a66598886bc342f235a9ca11997"
+      },
+      "derived_from": null
+    },
+    {
+      "case_id": "flaky_001",
+      "source": {
+        "owner": "milkiris",
+        "repo": "ci-triage-benchmark",
+        "branch": "experiment/007",
+        "run_id": 46602869761,
+        "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+        "head_sha": "8ae03c75dd5a87d0fa2448485dfdd2dce8394496"
+      },
+      "derived_from": null
+    },
+    {
+      "case_id": "unknown_001",
+      "source": null,
+      "derived_from": "code_001"
+    }
+  ]
+}

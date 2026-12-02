@@ -26,5 +26,5 @@ testpaths = ["tests"]
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["agents*", "clients*", "core*", "errors*", "generation*", "investigation*", "matching*", "memory*", "models*", "observability*", "parsers*", "providers*", "scripts*", "services*", "tools*"]
+include = ["agents*", "benchmark*", "clients*", "core*", "errors*", "generation*", "investigation*", "matching*", "memory*", "models*", "observability*", "parsers*", "providers*", "scripts*", "services*", "tools*"]
 exclude = ["tests*", "artifacts*", "docs*"]

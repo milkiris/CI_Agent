@@ -9,7 +9,7 @@ from models.failure import FailureSignal
 
 
 class EvidenceMatch(BaseModel):
-
+    # 失败信号与代码变更位置的关联
     signal_id: str
 
     file_path: str
@@ -25,7 +25,8 @@ class EvidenceMatch(BaseModel):
 
 
 class InvestigationContext(BaseModel):
-
+    # 准备交给诊断流程的调查资料包
+    # 原始资料 + 失败信号 + 代码匹配结果
     failure_context: FailureContext
 
     failure_signals: list[FailureSignal] = Field(

@@ -1,3 +1,4 @@
+# 命令行入口：把各个模块组装起来
 import asyncio
 import argparse
 import logging
@@ -19,47 +20,18 @@ async def diagnose_run(
     owner: str, repo: str, run_id: int, *, base_sha: str | None = None,
 ) -> DiagnosisExecution:
     from clients.github_client import GitHubClient
-    from models.github import FailureContext
-    from services.investigation_service import InvestigationService
-    from investigation.evidence_store import EvidenceStore
-    from investigation.evidence_collector import EvidenceCollector
-    from agents.context_builder import ContextBuilder
-    from core.agent_runtime import AgentRuntime
     from generation.llm import LLMService
-    from memory.conversation_store import ConversationStore
-    from tools.ci_tools import build_ci_tools
-    from tools.registry import ToolRegistry
-    from services.diagnosis_service import diagnose_report
+    from services.provider_diagnosis import diagnose_with_provider
     import os
 
-    async with GitHubClient(token=os.getenv("GITHUB_TOKEN")) as client:
-        workflow = await client.get_workflow_run(owner, repo, run_id)
-        if workflow.id != run_id:
-            raise ValueError("Workflow ID mismatch")
-        jobs = await client.list_workflow_jobs(owner, repo, run_id, workflow.run_attempt)
-        if any(job.run_id != run_id for job in jobs):
-            raise ValueError("Job workflow mismatch")
-        failed = [job for job in jobs if job.conclusion == "failure"]
-        logs = [await client.get_job_logs(owner, repo, job.id) for job in failed]
-        if any(log.job_id != job.id for log, job in zip(logs, failed)):
-            raise ValueError("Job log ID mismatch")
-        diff = await client.get_commit_diff(owner, repo, base_sha, workflow.head_sha) if base_sha else None
-        if diff is not None and (diff.base_sha != base_sha or diff.head_sha != workflow.head_sha):
-            raise ValueError("Commit comparison mismatch")
-        investigation = InvestigationService().build(FailureContext(
-            workflow=workflow, failed_jobs=failed, logs=logs, commit_diff=diff))
-        store = EvidenceStore()
-        collector = EvidenceCollector(
-            provider=client, store=store, owner=owner, repo=repo, run_id=run_id,
-            run_attempt=workflow.run_attempt, allowed_job_ids={job.id for job in jobs},
-            allowed_diff=(base_sha, workflow.head_sha) if base_sha else None,
-            head_sha=workflow.head_sha,
-        )
-        builder = ContextBuilder()
-        runtime = AgentRuntime(LLMService(), ToolRegistry(build_ci_tools(collector)),
-                               ConversationStore(), builder)
-        agent = DiagnosisAgent(runtime=runtime, store=store, context_builder=builder)
-        return await diagnose_report(agent, investigation, conversation_id=str(uuid4()))
+    llm = LLMService()
+    try:
+        async with GitHubClient(token=os.getenv("GITHUB_TOKEN")) as client:
+            return await diagnose_with_provider(client, owner, repo, run_id,
+                                                base_sha=base_sha, llm=llm)
+    finally:
+        if getattr(llm, "client", None) is not None:
+            await llm.client.close()
 
 def save_execution(
     execution: DiagnosisExecution,

@@ -98,6 +98,18 @@ class ContextBuilder:
             f"{investigation.diff_available}"
         )  # 写入本次 CI 运行的基本信息： 运行 ID、结果、第几次尝试、提交 SHA、是否有 diff
 
+        diff = investigation.failure_context.commit_diff
+        if diff is not None:
+            header += (
+                f"\nAuthorized diff base_sha: {diff.base_sha}"
+                f"\nAuthorized diff head_sha: {diff.head_sha}"
+                "\nUse exactly this pair for get_commit_diff; do not infer a base SHA."
+            )
+        else:
+            header += "\nNo authorized commit comparison is available."
+        header += "\nFailed job IDs: " + ", ".join(
+            str(job.id) for job in investigation.failure_context.failed_jobs
+        )
         lines.append(header)
 
         # Create a lookup from signal ID to matching files.

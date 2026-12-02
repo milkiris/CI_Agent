@@ -1,0 +1,15 @@
+{
+  "base_sha": "b6d8034fa666f10712816e5868d1c7aa56dec23f",
+  "head_sha": "0a53a73249809b01f4b74c346d2d74b60badfa14",
+  "files": [
+    {
+      "filename": "src/calculator.py",
+      "status": "modified",
+      "additions": 1,
+      "deletions": 1,
+      "patch": "@@ -1,5 +1,5 @@\n def calculate_discount(price: float, rate: float) -> float:\n-    return price * (1 - rate)\n+    return price * rate\n \n \n def calculate_total(price: float, quantity: int) -> float:"
+    }
+  ],
+  "additions": 1,
+  "deletions": 1
+}
