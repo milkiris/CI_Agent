@@ -18,6 +18,7 @@ class BenchmarkResult(BaseModel):
     case_id: str
     status: str = 'failed'
     prediction: dict | None = None
+    source_evidence: dict[str, dict] = Field(default_factory=dict)
     latency_ms: float = 0
     tool_calls: int = 0
     tool_trajectory: list[dict] = Field(default_factory=list)
@@ -63,6 +64,7 @@ class BenchmarkRunner:
             source = provider.source
             execution = await diagnose_with_provider(provider, source.owner, source.repo,
                 source.run_id, base_sha=source.base_sha, llm=llm)
+            result.source_evidence = execution.source_evidence
             result.prediction = execution.report.model_dump(mode='json')
             result.trace = execution.trace.model_dump(mode='json')
             result.status = execution.report.status
@@ -100,7 +102,16 @@ async def main():
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--root', type=Path, default=DEFAULT_ROOT)
     parser.add_argument('--attempt', type=int, default=1)
+    parser.add_argument('--score-output', type=Path)
+    parser.add_argument('--allow-pending', action='store_true')
     args = parser.parse_args()
+    if args.score_output:
+        from benchmark.validate_dataset import validate_dataset
+        errors = validate_dataset(args.root, allow_pending=args.allow_pending)
+        if errors:
+            parser.error('\n'.join(errors))
+        if args.score_output.exists() or args.score_output.resolve() == args.output.resolve():
+            parser.error('Score output must be a new, distinct file')
     if args.output.exists():
         parser.error('Output exists; choose a new output file for each experiment')
     load_dotenv()
@@ -112,6 +123,9 @@ async def main():
         results.append(result.model_dump(mode='json'))
         persist(args.output, results[0] if args.case_id else results)
         print(f'{case}: {result.status}')
+    if args.score_output:
+        from benchmark.scorer import evaluate
+        persist(args.score_output, evaluate(results, args.root, allow_pending=args.allow_pending))
     return int(any(r['status'] == 'failed' for r in results))
 
 

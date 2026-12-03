@@ -39,4 +39,6 @@ async def diagnose_with_provider(provider, owner, repo, run_id, *, base_sha=None
     runtime = AgentRuntime(llm, ToolRegistry(build_ci_tools(collector)),
                            ConversationStore(), builder)
     agent = DiagnosisAgent(runtime=runtime, store=store, context_builder=builder)
-    return await diagnose_report(agent, investigation, conversation_id=str(uuid4()))
+    execution = await diagnose_report(agent, investigation, conversation_id=str(uuid4()))
+    execution.source_evidence = {r.evidence_id: r.model_dump() for r in store.list_all()}
+    return execution

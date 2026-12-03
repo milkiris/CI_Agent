@@ -133,6 +133,7 @@ class AgentRuntime:
         if not math.isfinite(max_run_seconds) or max_run_seconds <= 0:
             raise ValueError("max_run_seconds must be finite and greater than zero")
         self.max_run_seconds = max_run_seconds
+        self.terminal_action_names: frozenset[str] = frozenset()
 
         self.llm_service = llm_service
         self.tool_registry = tool_registry
@@ -416,6 +417,27 @@ class AgentRuntime:
                         None,
                     )
 
+                    # A business adapter may recognize terminal decisions sent in
+                    # the function-call envelope. They still pass through the
+                    # normal final-output parser and evidence validation.
+                    terminal_answer = None
+                    if tool_calls and len(tool_calls) == 1:
+                        call = tool_calls[0]
+                        if call.function.name in self.terminal_action_names:
+                            try:
+                                payload = json.loads(call.function.arguments)
+                                if not isinstance(payload, dict):
+                                    raise ValueError("Terminal arguments must be an object")
+                                if payload.get("action", call.function.name) != call.function.name:
+                                    raise ValueError("Conflicting terminal action")
+                                payload["action"] = call.function.name
+                                terminal_answer = json.dumps(payload, ensure_ascii=False)
+                            except (ValueError, TypeError):
+                                # Fail through the existing final-output parser,
+                                # never execute a malformed terminal as a tool.
+                                terminal_answer = "Invalid terminal decision arguments"
+                            tool_calls = None
+
                     # No tool calls -> final response.
                     #
                     # Runtime returns raw model output.
@@ -424,7 +446,7 @@ class AgentRuntime:
 
                     if not tool_calls:
 
-                        answer = response_message.content or ""
+                        answer = terminal_answer if terminal_answer is not None else (response_message.content or "")
 
                         await self._save_turn(
                             conversation_id,

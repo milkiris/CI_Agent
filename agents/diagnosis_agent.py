@@ -39,6 +39,7 @@ class DiagnosisAgent:
             + json.dumps(FinalDecision.model_json_schema(), ensure_ascii=False)
         )
         self.runtime.duplicate_policy = "feedback"
+        self.runtime.terminal_action_names = frozenset({"final", "abstain"})
         self.store = store
         self.context_builder = context_builder
 

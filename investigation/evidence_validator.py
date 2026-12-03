@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 import json
+import re
 
 from pydantic import ValidationError
 
@@ -104,6 +105,10 @@ class EvidenceValidator:
             if record is None:
                 continue
 
+            if not self._has_facts(claim):
+                warnings.append(f"Evidence {claim.evidence_id}: empty claim; factual consistency was not checked")
+                continue
+
             errors.extend(
                 self._validate_claim(claim, record.content)
             )
@@ -123,6 +128,11 @@ class EvidenceValidator:
             warnings=warnings,
         )
 
+    @staticmethod
+    def _has_facts(claim: EvidenceClaim) -> bool:
+        return any(getattr(claim, field) is not None for field in
+                   ("file_path", "line_number", "exception_type", "match_type"))
+
     def _validate_claim(
         self,
         claim: EvidenceClaim,
@@ -130,6 +140,8 @@ class EvidenceValidator:
     ) -> list[str]:
 
         errors: list[str] = []
+        if not self._has_facts(claim):
+            return errors
 
         if hasattr(content, "model_dump"):
             content = content.model_dump()
@@ -145,6 +157,28 @@ class EvidenceValidator:
                 f"Evidence {claim.evidence_id} "
                 "does not contain structured facts"
             ]
+
+        if isinstance(content.get("files"), list):
+            candidates = [f for f in content["files"] if isinstance(f, Mapping)
+                          and f.get("filename") == claim.file_path]
+            if len(candidates) != 1:
+                return [f"Evidence {claim.evidence_id}: diff file_path mismatch or ambiguous"]
+            lines = set()
+            current = None
+            for line in (candidates[0].get("patch") or "").splitlines():
+                hunk = re.match(r"^@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", line)
+                if hunk:
+                    current = int(hunk.group(1))
+                elif current is not None and line.startswith(("+", " ")):
+                    lines.add(current)
+                    current += 1
+                elif current is not None and not line.startswith(("-", "\\")):
+                    current = None
+            if claim.line_number is not None and claim.line_number not in lines:
+                errors.append(f"Evidence {claim.evidence_id}: line_number not present in new-side diff")
+            if claim.exception_type is not None or claim.match_type is not None:
+                errors.append(f"Evidence {claim.evidence_id}: diff cannot establish exception_type or match_type")
+            return errors
 
         fields = (
             "file_path",

@@ -22,3 +22,4 @@ class DiagnosisExecution(BaseModel):
     # 将报告与运行记录放在一起的结果包，由DiagnosisService创建或者更新
     report: DiagnosisReport
     trace: DiagnosisTrace
+    source_evidence: dict[str, dict] = Field(default_factory=dict)

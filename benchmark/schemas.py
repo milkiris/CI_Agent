@@ -154,6 +154,11 @@ class GroundTruth(Contract):
     abstain_reason: NonEmpty | None = None
     verification: FaultVerification | None = None
     evidence: list[EvidenceReference] = Field(default_factory=list)
+    acceptable_evidence: list[EvidenceReference] = Field(default_factory=list)
+    evidence_alternatives: list[list[EvidenceReference]] = Field(default_factory=list)
+    causal_file: str | None = None
+    causal_lines: list[int] = Field(default_factory=list)
+    failure_mechanism: str | None = None
     status: Literal["pending", "verified"] = "pending"
 
     @model_validator(mode="after")

@@ -250,3 +250,28 @@ def test_truncated_evidence_emits_warning(validator, store, report):
     result = validator.validate(report, store, expected_run_id=100)
     assert result.valid
     assert any("truncated" in warning for warning in result.warnings)
+
+
+@pytest.mark.parametrize('content', [
+    {'files': [{'filename': '.github/workflows/pytest.yml', 'patch': '@@ -21 +21 @@\n-old\n+new'}]},
+    {'id': 123, 'steps': []},
+    'plain log',
+])
+def test_empty_claim_warns_without_false_rejection(validator, store, report, content):
+    store.get('ev_001').content = json.dumps(content)
+    report.claims = [EvidenceClaim(evidence_id='ev_001')]
+    result = validator.validate(report, store, expected_run_id=100)
+    assert result.valid
+    assert any('empty claim' in w and 'not checked' in w for w in result.warnings)
+
+
+def test_empty_claim_still_checks_reference(validator, store, report):
+    report.claims = [EvidenceClaim(evidence_id='missing')]
+    assert not validator.validate(report, store, expected_run_id=100).valid
+
+
+def test_empty_claim_does_not_hide_wrong_claim(validator, store, report):
+    report.claims = [EvidenceClaim(evidence_id='ev_001'), EvidenceClaim(evidence_id='ev_001', file_path='wrong.py')]
+    result = validator.validate(report, store, expected_run_id=100)
+    assert not result.valid
+    assert any('empty claim' in w for w in result.warnings)

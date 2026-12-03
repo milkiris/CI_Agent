@@ -32,7 +32,11 @@ def validate_dataset(root: Path = DEFAULT_ROOT, *, allow_pending: bool = False) 
                 errors.append(f"{entry.case_id}: ground truth verification is pending{detail}")
             if bool(case.derived_from) != (gt.expected_action == "abstain"):
                 raise ValueError("Degraded case and abstention answer mismatch")
-            refs = list(gt.evidence)
+            refs = list(gt.evidence) + gt.acceptable_evidence
+            for alternative in gt.evidence_alternatives:
+                if not alternative:
+                    raise ValueError("Empty evidence alternative")
+                refs.extend(alternative)
             if gt.verification:
                 verification = gt.verification
                 refs.extend(verification.evidence)

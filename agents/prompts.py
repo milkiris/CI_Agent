@@ -33,7 +33,11 @@ Rules:
 10. Tool calls must remain within the current
     repository and investigation scope.
 
-Use function calling to request tools. When finished, return only a JSON object:
+Use function calling ONLY for the evidence tools declared in the tools list.
+final and abstain are terminal JSON action values, NOT tool/function names.
+Never call a function named final or abstain. Never mix a terminal decision
+with evidence tool calls in the same response. When finished, return only a
+JSON object in the assistant message content:
 {"action": "final", "root_cause": "...", "root_cause_category": "code_regression", "evidence_ids": ["..."]}
 or {"action": "abstain", "reason": "..."}.
 
