@@ -1,0 +1,16 @@
+{
+  "dataset_name": "ci_failure_core",
+  "dataset_version": "v1",
+  "split": "test",
+  "protocol": "agentic_investigation",
+  "repetitions": 3,
+  "timeout_seconds": 120,
+  "systems": ["rule", "single_shot", "ci_agent"],
+  "model_name": "deepseek-v4-flash",
+  "temperature": 0,
+  "max_steps": 5,
+  "max_tool_calls": 5,
+  "max_input_chars": 8000,
+  "output_directory": "reports",
+  "allow_pending": true
+}

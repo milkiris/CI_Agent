@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 artifacts/
 DAY10.md
+DAY11.md
+comparison.json

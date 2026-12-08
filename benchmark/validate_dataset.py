@@ -5,7 +5,12 @@ from pathlib import Path
 from benchmark.dataset import DEFAULT_ROOT, load_case, load_fixtures, load_ground_truth, load_manifest, resolve_reference
 
 
-def validate_dataset(root: Path = DEFAULT_ROOT, *, allow_pending: bool = False) -> list[str]:
+def validate_dataset(root: Path = DEFAULT_ROOT, *, allow_pending: bool = False,
+                     case_ids: list[str] | None = None) -> list[str]:
+    """Validate selected case contents; shared metadata remains globally checked.
+
+    Omitting case_ids preserves full-dataset validation.
+    """
     errors = []
     try:
         manifest = load_manifest(root)
@@ -19,7 +24,14 @@ def validate_dataset(root: Path = DEFAULT_ROOT, *, allow_pending: bool = False) 
     actual = {p.name for p in (Path(root) / "cases").iterdir() if p.is_dir()}
     if actual - ids:
         errors.append(f"Unregistered case directories: {sorted(actual - ids)}")
+    selected = ids if case_ids is None else set(case_ids)
+    if not selected:
+        errors.append("Select at least one case")
+    if selected - ids:
+        errors.append(f"Unknown case IDs: {sorted(selected - ids)}")
     for entry in manifest.cases:
+        if entry.case_id not in selected:
+            continue
         try:
             case = load_case(entry.case_id, root)
             fixtures = load_fixtures(entry.case_id, root)
